@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example tracked, ignore real secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Temporary / uploaded files
+uploads/
+tmp/
+temp/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
