@@ -1,4 +1,21 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+
+/**
+ * NOTE ON STORE TYPE:
+ * All rate limiters below use express-rate-limit's default per-process
+ * in-memory store (MemoryStore). This is suitable for single-instance
+ * deployments and local development; multi-instance production scaling
+ * should configure a shared external store (such as Redis).
+ */
+
+const authenticatedUserOrIpKey = (req) => {
+  // Use only the verified server-side user ID attached by requireAuth
+  // (never trust user IDs supplied in request params, query, or body).
+  if (typeof req.user?.id === "string" && req.user.id.length > 0) {
+    return `user:${req.user.id}`;
+  }
+  return ipKeyGenerator(req.ip || "127.0.0.1");
+};
 
 /**
  * Creates a rate limiter for the public registration endpoint
@@ -34,5 +51,43 @@ export const createLoginLimiter = (overrides = {}) =>
     ...overrides,
   });
 
+/**
+ * Creates a strict rate limiter for authenticated document uploads
+ * to mitigate memory/storage exhaustion.
+ */
+export const createDocumentUploadLimiter = (overrides = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 20, // Stricter limit for multipart uploads (20 per 15 min)
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: authenticatedUserOrIpKey,
+    message: {
+      success: false,
+      message: "Too many document upload attempts. Please try again later.",
+    },
+    ...overrides,
+  });
+
+/**
+ * Creates a rate limiter for authenticated document listing, viewing,
+ * and downloading endpoints.
+ */
+export const createDocumentReadLimiter = (overrides = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 120, // Higher limit for ordinary listing/view/download operations
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: authenticatedUserOrIpKey,
+    message: {
+      success: false,
+      message: "Too many document requests. Please try again later.",
+    },
+    ...overrides,
+  });
+
 export const registerLimiter = createRegisterLimiter();
 export const loginLimiter = createLoginLimiter();
+export const documentUploadLimiter = createDocumentUploadLimiter();
+export const documentReadLimiter = createDocumentReadLimiter();

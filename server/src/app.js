@@ -12,9 +12,23 @@ import {
   validateSessionSecret,
 } from "./config/session.js";
 import { createCsrfProtection } from "./config/csrf.js";
+import { validateSupabaseConfig } from "./config/supabase.js";
 import { createAuthRoutes } from "./routes/authRoutes.js";
+import { createDocumentRoutes } from "./routes/documentRoutes.js";
 
 dotenv.config();
+
+/**
+ * Validates all required server startup configuration before connecting to
+ * external services or listening for HTTP requests.
+ */
+export const validateStartupConfig = (env = process.env) => {
+  validateSessionSecret(env.SESSION_SECRET);
+  if (env.CSRF_SECRET !== undefined) {
+    validateSecret(env.CSRF_SECRET, "CSRF_SECRET");
+  }
+  validateSupabaseConfig(env);
+};
 
 /**
  * Builds and configures the Express application.
@@ -27,6 +41,9 @@ export const createApp = ({
   isProduction = process.env.NODE_ENV === "production",
   registerLimiter,
   loginLimiter,
+  documentUploadLimiter,
+  documentReadLimiter,
+  storageService,
 } = {}) => {
   const app = express();
   app.locals.isProduction = Boolean(isProduction);
@@ -75,6 +92,16 @@ export const createApp = ({
   app.use(
     "/api/auth",
     createAuthRoutes({ registerLimiter, loginLimiter })
+  );
+
+  // Document storage routes
+  app.use(
+    "/api/documents",
+    createDocumentRoutes({
+      storageService,
+      uploadLimiter: documentUploadLimiter,
+      readLimiter: documentReadLimiter,
+    })
   );
 
   // Safe global error handler (never leaks stack traces or request secrets)
@@ -130,11 +157,8 @@ const defaultApp =
 if (isMainModule) {
   const startServer = async () => {
     try {
-      // Fail safely before connecting or listening if SESSION_SECRET or CSRF_SECRET is missing/weak
-      validateSessionSecret(process.env.SESSION_SECRET);
-      if (process.env.CSRF_SECRET !== undefined) {
-        validateSecret(process.env.CSRF_SECRET, "CSRF_SECRET");
-      }
+      // Fail safely before connecting or listening if required configuration is missing/invalid
+      validateStartupConfig(process.env);
 
       await connectDB();
 
