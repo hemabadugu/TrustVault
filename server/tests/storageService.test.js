@@ -28,10 +28,12 @@ const {
   uploadPrivateObject,
   downloadPrivateObject,
   deletePrivateObject,
+  logStorageError,
 } = await import("../src/services/storageService.js");
 
 describe("storageService with mocked Supabase SDK", () => {
   const prevEnv = {};
+  let errorLogSpy;
 
   beforeEach(() => {
     prevEnv.SUPABASE_URL = process.env.SUPABASE_URL;
@@ -43,9 +45,12 @@ describe("storageService with mocked Supabase SDK", () => {
     process.env.SUPABASE_BUCKET = "trustvault-documents";
 
     jest.clearAllMocks();
+    errorLogSpy = jest.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
+    errorLogSpy.mockRestore();
+
     for (const key of [
       "SUPABASE_URL",
       "SUPABASE_SERVICE_ROLE_KEY",
@@ -80,17 +85,25 @@ describe("storageService with mocked Supabase SDK", () => {
     expect(mockCreateSignedUrl).not.toHaveBeenCalled();
   });
 
-  test("sanitizes Supabase upload errors and never leaks raw SDK messages", async () => {
+  test("logs safe diagnostics on upload failure without leaking URLs, tokens, env values, or file contents", async () => {
+    const secretFileContent = "CONFIDENTIAL_FILE_BODY_SHOULD_NOT_LOG";
+    const fakeJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.fakePayload.fakeSig";
     mockUpload.mockResolvedValueOnce({
       data: null,
-      error: { message: "Forbidden: key=mock-service-role-key-for-unit-test" },
+      error: {
+        name: "StorageApiError",
+        status: 403,
+        statusCode: "403",
+        code: "Unauthorized",
+        message: `Rejected at https://mock-project.supabase.co/storage with Bearer ${fakeJwt} key=mock-service-role-key-for-unit-test`,
+      },
     });
 
     let caught;
     try {
       await uploadPrivateObject({
         storagePath: "documents/u1/id.pdf",
-        buffer: Buffer.from("%PDF-1.7\n"),
+        buffer: Buffer.from(secretFileContent, "utf8"),
         contentType: "application/pdf",
       });
     } catch (err) {
@@ -100,6 +113,17 @@ describe("storageService with mocked Supabase SDK", () => {
     expect(caught).toBeInstanceOf(Error);
     expect(caught.message).toBe("Storage upload failed");
     expect(caught.message).not.toContain("mock-service-role-key");
+
+    expect(errorLogSpy).toHaveBeenCalledTimes(1);
+    const loggedText = errorLogSpy.mock.calls[0].join(" ");
+    expect(loggedText).toContain('"operation":"upload"');
+    expect(loggedText).toContain('"status":403');
+    expect(loggedText).toContain('"statusCode":"403"');
+    expect(loggedText).toContain('"code":"Unauthorized"');
+    expect(loggedText).not.toContain("mock-project.supabase.co");
+    expect(loggedText).not.toContain("mock-service-role-key-for-unit-test");
+    expect(loggedText).not.toContain(fakeJwt);
+    expect(loggedText).not.toContain(secretFileContent);
   });
 
   test("downloads an object from the private bucket and returns a Buffer", async () => {
@@ -123,10 +147,16 @@ describe("storageService with mocked Supabase SDK", () => {
     expect(result).toEqual(expected);
   });
 
-  test("sanitizes Supabase download errors and missing data", async () => {
+  test("logs safe diagnostics on download failure and missing data without leaking secrets", async () => {
     mockDownload.mockResolvedValueOnce({
       data: null,
-      error: { message: "https://mock-project.supabase.co/storage internal error" },
+      error: {
+        name: "StorageUnknownError",
+        status: 500,
+        statusCode: "500",
+        message: "https://mock-project.supabase.co/storage failed sb_secret_1234567890abcdef",
+        originalError: { cause: { code: "ECONNREFUSED" } },
+      },
     });
 
     let caught;
@@ -139,6 +169,13 @@ describe("storageService with mocked Supabase SDK", () => {
     expect(caught).toBeInstanceOf(Error);
     expect(caught.message).toBe("Storage download failed");
     expect(caught.message).not.toContain("mock-project.supabase.co");
+
+    expect(errorLogSpy).toHaveBeenCalledTimes(1);
+    const loggedText = errorLogSpy.mock.calls[0].join(" ");
+    expect(loggedText).toContain('"operation":"download"');
+    expect(loggedText).toContain('"causeCode":"ECONNREFUSED"');
+    expect(loggedText).not.toContain("mock-project.supabase.co");
+    expect(loggedText).not.toContain("sb_secret_1234567890abcdef");
   });
 
   test("deletes an object from the private bucket for cleanup", async () => {
@@ -152,10 +189,16 @@ describe("storageService with mocked Supabase SDK", () => {
     expect(mockRemove).toHaveBeenCalledWith(["documents/u1/id.pdf"]);
   });
 
-  test("sanitizes Supabase object deletion errors", async () => {
+  test("logs safe diagnostics on cleanup deletion failure without leaking secrets", async () => {
     mockRemove.mockResolvedValueOnce({
       data: null,
-      error: { message: "Internal bucket policy secret detail" },
+      error: {
+        name: "StorageApiError",
+        status: 404,
+        statusCode: "404",
+        code: "NotFound",
+        message: "Bucket not found; token=secret_token_value_123",
+      },
     });
 
     let caught;
@@ -167,6 +210,39 @@ describe("storageService with mocked Supabase SDK", () => {
 
     expect(caught).toBeInstanceOf(Error);
     expect(caught.message).toBe("Storage cleanup failed");
-    expect(caught.message).not.toContain("policy secret");
+    expect(caught.message).not.toContain("secret_token_value_123");
+
+    expect(errorLogSpy).toHaveBeenCalledTimes(1);
+    const loggedText = errorLogSpy.mock.calls[0].join(" ");
+    expect(loggedText).toContain('"operation":"cleanup"');
+    expect(loggedText).toContain('"code":"NotFound"');
+    expect(loggedText).not.toContain("secret_token_value_123");
+  });
+
+  test("logStorageError redacts arbitrary env values, URLs, tokens, and long strings", () => {
+    const customEnv = {
+      SUPABASE_URL: "https://custom-secret-ref.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "custom_opaque_service_key_value",
+      SESSION_SECRET: "super_secret_session_signing_value_12345",
+    };
+
+    logStorageError(
+      "upload",
+      {
+        name: "StorageApiError",
+        status: 401,
+        statusCode: "401",
+        code: "InvalidJWT",
+        message:
+          "Failed connecting to https://custom-secret-ref.supabase.co using custom_opaque_service_key_value and super_secret_session_signing_value_12345",
+      },
+      customEnv
+    );
+
+    const loggedText = errorLogSpy.mock.calls[0].join(" ");
+    expect(loggedText).not.toContain("custom-secret-ref.supabase.co");
+    expect(loggedText).not.toContain("custom_opaque_service_key_value");
+    expect(loggedText).not.toContain("super_secret_session_signing_value_12345");
+    expect(loggedText).toContain('"code":"InvalidJWT"');
   });
 });

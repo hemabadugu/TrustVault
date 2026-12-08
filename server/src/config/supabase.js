@@ -29,6 +29,16 @@ export const validateSupabaseConfig = (env = process.env) => {
   }
 
   if (
+    (parsedUrl.pathname !== "/" && parsedUrl.pathname !== "") ||
+    parsedUrl.search.length > 0 ||
+    parsedUrl.hash.length > 0
+  ) {
+    throw new Error(
+      "SUPABASE_URL must be the base project origin URL without a path, query, or fragment."
+    );
+  }
+
+  if (
     PLACEHOLDER_INDICATORS.some((marker) =>
       url.toLowerCase().includes(marker)
     )
@@ -59,10 +69,21 @@ export const validateSupabaseConfig = (env = process.env) => {
     throw new Error("SUPABASE_BUCKET environment variable is required.");
   }
 
+  const trimmedBucket = bucket.trim();
+  if (
+    trimmedBucket.includes("/") ||
+    trimmedBucket.includes("\\") ||
+    trimmedBucket.includes("..")
+  ) {
+    throw new Error(
+      "SUPABASE_BUCKET must be a single bucket name without path separators or traversal."
+    );
+  }
+
   return {
-    url: url.trim(),
+    url: parsedUrl.origin,
     serviceRoleKey: serviceRoleKey.trim(),
-    bucket: bucket.trim(),
+    bucket: trimmedBucket,
   };
 };
 

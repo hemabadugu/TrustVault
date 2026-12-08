@@ -523,6 +523,60 @@ describe("Documents & Private Supabase Storage Integration", () => {
     });
   });
 
+  test("validateSupabaseConfig rejects paths, queries, fragments, and invalid bucket names, and normalizes trailing slashes", () => {
+    const validKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test";
+
+    expect(() =>
+      validateSupabaseConfig({
+        SUPABASE_URL: "https://abcxyz.supabase.co/rest/v1",
+        SUPABASE_SERVICE_ROLE_KEY: validKey,
+        SUPABASE_BUCKET: "trustvault-documents",
+      })
+    ).toThrow("base project origin URL");
+
+    expect(() =>
+      validateSupabaseConfig({
+        SUPABASE_URL: "https://abcxyz.supabase.co/?apikey=secret",
+        SUPABASE_SERVICE_ROLE_KEY: validKey,
+        SUPABASE_BUCKET: "trustvault-documents",
+      })
+    ).toThrow("base project origin URL");
+
+    expect(() =>
+      validateSupabaseConfig({
+        SUPABASE_URL: "https://abcxyz.supabase.co/#fragment",
+        SUPABASE_SERVICE_ROLE_KEY: validKey,
+        SUPABASE_BUCKET: "trustvault-documents",
+      })
+    ).toThrow("base project origin URL");
+
+    expect(
+      validateSupabaseConfig({
+        SUPABASE_URL: "  https://abcxyz.supabase.co/  ",
+        SUPABASE_SERVICE_ROLE_KEY: validKey,
+        SUPABASE_BUCKET: "trustvault-documents",
+      })
+    ).toEqual({
+      url: "https://abcxyz.supabase.co",
+      serviceRoleKey: validKey,
+      bucket: "trustvault-documents",
+    });
+
+    for (const badBucket of [
+      "trustvault-documents/sub",
+      "trustvault\\sub",
+      "../trustvault",
+    ]) {
+      expect(() =>
+        validateSupabaseConfig({
+          SUPABASE_URL: "https://abcxyz.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: validKey,
+          SUPABASE_BUCKET: badBucket,
+        })
+      ).toThrow("SUPABASE_BUCKET");
+    }
+  });
+
   test("cleanup failure after MongoDB metadata error still returns safe 500 without leaking secrets", async () => {
     const { agent, csrfToken } = await loginAs(app, "alice@example.com", userPassword);
     Document.create.mockRejectedValueOnce(new Error("DB write error"));
