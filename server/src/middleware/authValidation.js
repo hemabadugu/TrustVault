@@ -1,12 +1,13 @@
 import { body, validationResult } from "express-validator";
 
 const ALLOWED_REGISTER_FIELDS = new Set(["name", "email", "password"]);
+const ALLOWED_LOGIN_FIELDS = new Set(["email", "password"]);
 
 /**
- * Rejects non-object bodies and any unexpected keys (such as "role")
- * before validation runs so callers cannot mass-assign fields.
+ * Rejects non-object bodies and any unexpected keys outside the allowlist
+ * so callers cannot mass-assign fields such as "role".
  */
-export const rejectUnexpectedRegisterFields = (req, res, next) => {
+export const rejectUnexpectedFields = (allowedFields) => (req, res, next) => {
   if (
     !req.body ||
     typeof req.body !== "object" ||
@@ -19,7 +20,7 @@ export const rejectUnexpectedRegisterFields = (req, res, next) => {
   }
 
   const unexpectedFields = Object.keys(req.body).filter(
-    (key) => !ALLOWED_REGISTER_FIELDS.has(key)
+    (key) => !allowedFields.has(key)
   );
 
   if (unexpectedFields.length > 0) {
@@ -31,6 +32,30 @@ export const rejectUnexpectedRegisterFields = (req, res, next) => {
 
   return next();
 };
+
+export const rejectUnexpectedRegisterFields = rejectUnexpectedFields(
+  ALLOWED_REGISTER_FIELDS
+);
+
+export const rejectUnexpectedLoginFields = rejectUnexpectedFields(
+  ALLOWED_LOGIN_FIELDS
+);
+
+const emailValidationRule = () =>
+  body("email")
+    .exists({ values: "undefined" })
+    .withMessage("Email is required")
+    .bail()
+    .isString()
+    .withMessage("Email must be a string")
+    .bail()
+    .trim()
+    .toLowerCase()
+    .isLength({ max: 254 })
+    .withMessage("Email cannot exceed 254 characters")
+    .bail()
+    .isEmail()
+    .withMessage("Please provide a valid email address");
 
 /**
  * Validation and normalization rules for POST /api/auth/register.
@@ -49,20 +74,7 @@ export const registerValidationRules = [
     .isLength({ min: 2, max: 100 })
     .withMessage("Name must be between 2 and 100 characters"),
 
-  body("email")
-    .exists({ values: "undefined" })
-    .withMessage("Email is required")
-    .bail()
-    .isString()
-    .withMessage("Email must be a string")
-    .bail()
-    .trim()
-    .toLowerCase()
-    .isLength({ max: 254 })
-    .withMessage("Email cannot exceed 254 characters")
-    .bail()
-    .isEmail()
-    .withMessage("Please provide a valid email address"),
+  emailValidationRule(),
 
   body("password")
     .exists({ values: "undefined" })
@@ -81,6 +93,32 @@ export const registerValidationRules = [
       // bcrypt silently truncates inputs longer than 72 UTF-8 bytes
       if (Buffer.byteLength(value, "utf8") > 72) {
         throw new Error("Password cannot exceed 72 UTF-8 bytes");
+      }
+      return true;
+    }),
+];
+
+/**
+ * Validation and normalization rules for POST /api/auth/login.
+ * Avoids revealing registration password length policy on login;
+ * rejects only missing, non-string, or empty passwords.
+ */
+export const loginValidationRules = [
+  emailValidationRule(),
+
+  body("password")
+    .exists({ values: "undefined" })
+    .withMessage("Password is required")
+    .bail()
+    .isString()
+    .withMessage("Password must be a string")
+    .bail()
+    .custom((value) => {
+      if (value.length === 0) {
+        throw new Error("Password is required");
+      }
+      if (Buffer.byteLength(value, "utf8") > 1024) {
+        throw new Error("Password exceeds maximum allowed length");
       }
       return true;
     }),
@@ -111,5 +149,11 @@ export const handleValidationErrors = (req, res, next) => {
 export const validateRegister = [
   rejectUnexpectedRegisterFields,
   ...registerValidationRules,
+  handleValidationErrors,
+];
+
+export const validateLogin = [
+  rejectUnexpectedLoginFields,
+  ...loginValidationRules,
   handleValidationErrors,
 ];

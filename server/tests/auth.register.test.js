@@ -6,6 +6,16 @@ import app from "../src/app.js";
 import User from "../src/models/User.js";
 import { createRegisterLimiter } from "../src/middleware/rateLimiters.js";
 
+const registerWithCsrf = async (targetApp, body) => {
+  const agent = request.agent(targetApp);
+  const csrfRes = await agent.get("/api/auth/csrf-token");
+  const csrfToken = csrfRes.body.data.csrfToken;
+  return agent
+    .post("/api/auth/register")
+    .set("x-csrf-token", csrfToken)
+    .send(body);
+};
+
 describe("POST /api/auth/register", () => {
   // In-memory store simulating MongoDB User persistence using real Mongoose User docs
   let userStore;
@@ -58,7 +68,7 @@ describe("POST /api/auth/register", () => {
   test("registers a valid user, hashes password with bcrypt (12 rounds), assigns role 'user', and omits passwordHash", async () => {
     const plainPassword = "CorrectHorseBatteryStaple!";
 
-    const res = await request(app).post("/api/auth/register").send({
+    const res = await registerWithCsrf(app, {
       name: "  Alice Example  ",
       email: "  ALICE@Example.COM ",
       password: plainPassword,
@@ -98,16 +108,14 @@ describe("POST /api/auth/register", () => {
       password: "ValidPassword123",
     };
 
-    const first = await request(app).post("/api/auth/register").send(payload);
+    const first = await registerWithCsrf(app, payload);
     expect(first.status).toBe(201);
 
-    const duplicate = await request(app)
-      .post("/api/auth/register")
-      .send({
-        name: "Alice Two",
-        email: "ALICE@example.com",
-        password: "AnotherValidPassword123",
-      });
+    const duplicate = await registerWithCsrf(app, {
+      name: "Alice Two",
+      email: "ALICE@example.com",
+      password: "AnotherValidPassword123",
+    });
 
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.success).toBe(false);
@@ -120,7 +128,7 @@ describe("POST /api/auth/register", () => {
       Object.assign(new Error("E11000 duplicate key error"), { code: 11000 })
     );
 
-    const res = await request(app).post("/api/auth/register").send({
+    const res = await registerWithCsrf(app, {
       name: "Race Condition User",
       email: "race@example.com",
       password: "ValidPassword123",
@@ -131,7 +139,7 @@ describe("POST /api/auth/register", () => {
   });
 
   test("rejects invalid email with HTTP 400", async () => {
-    const res = await request(app).post("/api/auth/register").send({
+    const res = await registerWithCsrf(app, {
       name: "Bob User",
       email: "not-a-valid-email",
       password: "ValidPassword123",
@@ -143,7 +151,7 @@ describe("POST /api/auth/register", () => {
   });
 
   test("rejects short password (< 12 chars) with HTTP 400", async () => {
-    const res = await request(app).post("/api/auth/register").send({
+    const res = await registerWithCsrf(app, {
       name: "Bob User",
       email: "bob@example.com",
       password: "TooShort123",
@@ -158,7 +166,7 @@ describe("POST /api/auth/register", () => {
     // 19 4-byte emojis = 19 characters, but 76 UTF-8 bytes (> 72-byte bcrypt limit)
     const multiBytePassword = "🔒".repeat(19);
 
-    const res = await request(app).post("/api/auth/register").send({
+    const res = await registerWithCsrf(app, {
       name: "Bob User",
       email: "bob@example.com",
       password: multiBytePassword,
@@ -171,7 +179,7 @@ describe("POST /api/auth/register", () => {
   });
 
   test("rejects unexpected role field (and other extra fields) with HTTP 400", async () => {
-    const resWithRole = await request(app).post("/api/auth/register").send({
+    const resWithRole = await registerWithCsrf(app, {
       name: "Mallory",
       email: "mallory@example.com",
       password: "ValidPassword123",
@@ -181,7 +189,7 @@ describe("POST /api/auth/register", () => {
     expect(resWithRole.status).toBe(400);
     expect(resWithRole.body.success).toBe(false);
 
-    const resWithExtra = await request(app).post("/api/auth/register").send({
+    const resWithExtra = await registerWithCsrf(app, {
       name: "Mallory",
       email: "mallory2@example.com",
       password: "ValidPassword123",
@@ -194,7 +202,7 @@ describe("POST /api/auth/register", () => {
   });
 
   test("rejects non-string / operator-object injection payloads with HTTP 400", async () => {
-    const res = await request(app).post("/api/auth/register").send({
+    const res = await registerWithCsrf(app, {
       name: "Bob User",
       email: { $ne: "" },
       password: "ValidPassword123",

@@ -17,4 +17,22 @@ export const createRegisterLimiter = (overrides = {}) =>
     ...overrides,
   });
 
+/**
+ * Creates a rate limiter for the login endpoint
+ * to protect against credential stuffing and brute-force attacks.
+ */
+export const createLoginLimiter = (overrides = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 10, // Max 10 login attempts per IP per window
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      message: "Too many login attempts. Please try again later.",
+    },
+    ...overrides,
+  });
+
 export const registerLimiter = createRegisterLimiter();
+export const loginLimiter = createLoginLimiter();

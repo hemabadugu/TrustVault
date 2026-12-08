@@ -1,11 +1,43 @@
 import { Router } from "express";
-import { registerUser } from "../controllers/authController.js";
-import { validateRegister } from "../middleware/authValidation.js";
-import { registerLimiter } from "../middleware/rateLimiters.js";
+import {
+  getCsrfToken,
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  registerUser,
+} from "../controllers/authController.js";
+import {
+  validateLogin,
+  validateRegister,
+} from "../middleware/authValidation.js";
+import {
+  loginLimiter as defaultLoginLimiter,
+  registerLimiter as defaultRegisterLimiter,
+} from "../middleware/rateLimiters.js";
+import requireAuth from "../middleware/requireAuth.js";
 
-const router = Router();
+export const createAuthRoutes = ({
+  registerLimiter = defaultRegisterLimiter,
+  loginLimiter = defaultLoginLimiter,
+} = {}) => {
+  const router = Router();
 
-// Public user registration (rate-limited, strictly validated, role-locked)
-router.post("/register", registerLimiter, validateRegister, registerUser);
+  // CSRF token retrieval endpoint for frontend clients
+  router.get("/csrf-token", getCsrfToken);
 
-export default router;
+  // Public user registration (rate-limited, strictly validated, role-locked)
+  router.post("/register", registerLimiter, validateRegister, registerUser);
+
+  // Public user login (rate-limited, strictly validated, regenerates session)
+  router.post("/login", loginLimiter, validateLogin, loginUser);
+
+  // Protected current user endpoint
+  router.get("/me", requireAuth, getCurrentUser);
+
+  // Protected logout endpoint (destroys session and clears cookie)
+  router.post("/logout", requireAuth, logoutUser);
+
+  return router;
+};
+
+export default createAuthRoutes();
