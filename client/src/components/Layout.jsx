@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useSpotlight } from "../context/SpotlightContext";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
 
 export default function Layout({ title, subtitle, children }) {
   const { user, isAdmin, logout } = useAuth();
+  const { isSupported: spotlightSupported } = useSpotlight();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -154,7 +156,11 @@ export default function Layout({ title, subtitle, children }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div
+            className={`flex items-center gap-3 ${
+              spotlightSupported ? "md:mr-44" : ""
+            }`}
+          >
             <span className="hidden items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 sm:inline-flex">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               {user?.email}

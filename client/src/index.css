@@ -1,6 +1,23 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    --tv-jet-black: #050505;
+    --tv-deep-charcoal: #101010;
+    --tv-smoke-gray: #252525;
+    --tv-soft-graphite: #353535;
+    --tv-cherry-red: #c1123f;
+    --tv-deep-cherry: #780d2d;
+    --tv-soft-silver: #d1d5db;
+  }
+
+  html,
+  body {
+    background-color: var(--tv-jet-black);
+    color: var(--tv-soft-silver);
+  }
+
   body {
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -11,5 +28,386 @@
   .font-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
       "Liberation Mono", "Courier New", monospace;
+  }
+
+  input,
+  select,
+  textarea {
+    background-color: #0b0b0b;
+    color: #f3f4f6;
+  }
+}
+
+/* ==========================================================================
+   Luxury Dark Cybersecurity Theme (Jet Black / Charcoal / Smoke / Cherry)
+   Unlayered overrides preserve component logic while theming surfaces & accents.
+   ========================================================================== */
+
+/* Page canvases */
+.min-h-screen.bg-slate-50 {
+  background:
+    radial-gradient(
+      ellipse at 72% 0%,
+      rgba(37, 37, 37, 0.34) 0%,
+      rgba(16, 16, 16, 0.22) 42%,
+      #050505 88%
+    ),
+    #050505;
+}
+
+.min-h-screen.bg-slate-950 {
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(53, 53, 53, 0.3) 0%,
+      rgba(120, 13, 45, 0.1) 42%,
+      #050505 85%
+    ),
+    #050505;
+}
+
+/* Cards, modals, sidebar, headers & layered surfaces */
+.bg-white {
+  background-color: #101010;
+}
+
+.bg-white\/95 {
+  background-color: rgba(10, 10, 10, 0.88);
+}
+
+aside.bg-slate-950 {
+  background: linear-gradient(180deg, #0b0b0b 0%, #060606 100%);
+  border-right: 1px solid #252525;
+}
+
+section.bg-slate-950,
+div.bg-slate-950:not(.min-h-screen) {
+  background: linear-gradient(145deg, #161616 0%, #0c0c0c 100%);
+}
+
+.bg-slate-50 {
+  background-color: #151515;
+}
+
+.bg-slate-50\/70 {
+  background-color: rgba(24, 24, 24, 0.85);
+}
+
+.bg-slate-100 {
+  background-color: #1b1b1b;
+}
+
+.bg-slate-800 {
+  background-color: #252525;
+}
+
+.bg-slate-900,
+.bg-slate-900\/90 {
+  background-color: #181818;
+}
+
+/* Interactive row & button hover surfaces */
+.hover\:bg-slate-50:hover,
+.hover\:bg-slate-50\/80:hover {
+  background-color: rgba(37, 37, 37, 0.48);
+}
+
+.hover\:bg-slate-100:hover {
+  background-color: #252525;
+}
+
+.hover\:bg-slate-800:hover,
+.hover\:bg-slate-800\/80:hover {
+  background-color: #252525;
+}
+
+/* Borders & dividers */
+.border-slate-200 {
+  border-color: #252525;
+}
+
+.border-slate-300,
+.border-slate-700,
+.border-slate-800,
+.border-slate-800\/80 {
+  border-color: #353535;
+}
+
+.hover\:border-slate-600:hover {
+  border-color: #4b5563;
+}
+
+.divide-slate-200 > :not(:last-child) {
+  border-color: #252525;
+}
+
+.ring-slate-800 {
+  --tw-ring-color: #353535;
+}
+
+.ring-slate-200 {
+  --tw-ring-color: #353535;
+}
+
+/* Subtle luxury shadows */
+.shadow-xs {
+  box-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.shadow-sm {
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.shadow-2xl {
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Typography & Soft Silver contrast */
+.text-white {
+  color: #f9fafb;
+}
+
+.text-slate-900 {
+  color: #f3f4f6;
+}
+
+.text-slate-800 {
+  color: #e5e7eb;
+}
+
+.text-slate-700 {
+  color: #d1d5db;
+}
+
+.text-slate-600 {
+  color: #b4bac4;
+}
+
+.text-slate-500 {
+  color: #9ca3af;
+}
+
+.text-slate-400 {
+  color: #949ba6;
+}
+
+.text-slate-300 {
+  color: #d1d5db;
+}
+
+.text-slate-200 {
+  color: #e5e7eb;
+}
+
+.placeholder\:text-slate-400::placeholder {
+  color: #6b7280;
+}
+
+/* Restrained Cherry Red accents (replacing blue defaults) */
+.bg-blue-600 {
+  background-color: #c1123f;
+}
+
+.hover\:bg-blue-700:hover {
+  background-color: #780d2d;
+}
+
+.bg-blue-50 {
+  background-color: rgba(120, 13, 45, 0.32);
+}
+
+.bg-blue-50\/70 {
+  background-color: rgba(120, 13, 45, 0.18);
+}
+
+.bg-blue-500\/20,
+.bg-blue-600\/20 {
+  background-color: rgba(193, 18, 63, 0.22);
+}
+
+.text-blue-600 {
+  color: #e11d48;
+}
+
+.hover\:text-blue-700:hover {
+  color: #fb7185;
+}
+
+.text-blue-700 {
+  color: #fda4af;
+}
+
+.text-blue-400,
+.text-blue-300 {
+  color: #fb7185;
+}
+
+.border-blue-200 {
+  border-color: rgba(193, 18, 63, 0.45);
+}
+
+.border-blue-500 {
+  border-color: #c1123f;
+}
+
+.hover\:border-blue-400:hover {
+  border-color: rgba(193, 18, 63, 0.65);
+}
+
+.ring-blue-400\/30,
+.ring-blue-500\/40,
+.ring-blue-200 {
+  --tw-ring-color: rgba(193, 18, 63, 0.45);
+}
+
+.shadow-blue-600\/30 {
+  --tw-shadow-color: rgba(193, 18, 63, 0.28);
+}
+
+.focus\:border-blue-600:focus,
+.focus\:border-blue-500:focus {
+  border-color: #c1123f;
+}
+
+.focus\:ring-blue-600\/20:focus,
+.focus\:ring-blue-500\/20:focus {
+  --tw-ring-color: rgba(193, 18, 63, 0.28);
+}
+
+/* Status pills & alerts tuned for dark charcoal surfaces */
+.bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.34);
+}
+
+.border-emerald-200,
+.ring-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35);
+  --tw-ring-color: rgba(16, 185, 129, 0.35);
+}
+
+.text-emerald-900,
+.text-emerald-700 {
+  color: #6ee7b7;
+}
+
+.text-emerald-600 {
+  color: #34d399;
+}
+
+.bg-red-50 {
+  background-color: rgba(120, 13, 45, 0.34);
+}
+
+.hover\:bg-red-100:hover {
+  background-color: rgba(120, 13, 45, 0.55);
+}
+
+.bg-red-600 {
+  background-color: #c1123f;
+}
+
+.hover\:bg-red-700:hover {
+  background-color: #780d2d;
+}
+
+.border-red-200,
+.ring-red-200 {
+  border-color: rgba(193, 18, 63, 0.48);
+  --tw-ring-color: rgba(193, 18, 63, 0.48);
+}
+
+.text-red-900,
+.text-red-700 {
+  color: #fda4af;
+}
+
+.text-red-600 {
+  color: #fb7185;
+}
+
+.bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.32);
+}
+
+.border-amber-200,
+.ring-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35);
+  --tw-ring-color: rgba(245, 158, 11, 0.35);
+}
+
+.text-amber-900,
+.text-amber-800 {
+  color: #fcd34d;
+}
+
+.text-amber-600 {
+  color: #fbbf24;
+}
+
+.bg-sky-50 {
+  background-color: rgba(37, 37, 37, 0.75);
+}
+
+.ring-sky-200 {
+  --tw-ring-color: #353535;
+}
+
+.text-sky-700 {
+  color: #d1d5db;
+}
+
+/* ==========================================================================
+   CursorSpotlight Flashlight Reveal Overlay
+   Nearly opaque black veil (#000000 @ ~95.5%) with a transparent circular
+   cutout (~185px effective radius), soft feathered edge, and subtle
+   cherry-red (#C1123F) + silver (#D1D5DB) rim illumination.
+   ========================================================================== */
+.cursor-spotlight {
+  --spotlight-x: 50vw;
+  --spotlight-y: 50vh;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 60;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+  will-change: opacity;
+  background-image:
+    radial-gradient(
+      250px circle at var(--spotlight-x) var(--spotlight-y),
+      transparent 0%,
+      transparent 44%,
+      rgba(209, 213, 219, 0.065) 60%,
+      rgba(193, 18, 63, 0.16) 76%,
+      rgba(120, 13, 45, 0.05) 90%,
+      transparent 100%
+    ),
+    radial-gradient(
+      260px circle at var(--spotlight-x) var(--spotlight-y),
+      transparent 0%,
+      transparent 45%,
+      rgba(0, 0, 0, 0.24) 64%,
+      rgba(0, 0, 0, 0.72) 80%,
+      rgba(0, 0, 0, 0.955) 96%,
+      rgba(0, 0, 0, 0.955) 100%
+    );
+}
+
+.cursor-spotlight[data-active="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce), (any-hover: none), (max-width: 767px) {
+  .cursor-spotlight {
+    display: none;
   }
 }
