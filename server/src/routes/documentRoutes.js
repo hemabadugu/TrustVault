@@ -22,8 +22,13 @@ export const createDocumentRoutes = ({
   shareLimiter = defaultShareWriteLimiter,
 } = {}) => {
   const router = Router();
-  const { uploadDocument, listDocuments, viewDocument, downloadDocument } =
-    createDocumentController(storageService, auditService);
+  const {
+    uploadDocument,
+    listDocuments,
+    listSharedDocuments,
+    viewDocument,
+    downloadDocument,
+  } = createDocumentController(storageService, auditService);
   const { createShare, listDocumentShares, updateSharePermission, revokeShare } =
     createShareController(auditService);
 
@@ -35,6 +40,7 @@ export const createDocumentRoutes = ({
     uploadDocument
   );
   router.get("/", requireAuth, readLimiter, listDocuments);
+  router.get("/shared", requireAuth, readLimiter, listSharedDocuments);
   router.get("/:id/view", requireAuth, readLimiter, viewDocument);
   router.get("/:id/download", requireAuth, readLimiter, downloadDocument);
 

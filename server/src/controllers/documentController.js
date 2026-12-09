@@ -130,6 +130,67 @@ export const createDocumentController = (
   };
 
   /**
+   * GET /api/documents/shared
+   * Lists only active (non-revoked) documents shared with the currently
+   * authenticated recipient, including safe document metadata and owner info.
+   */
+  const listSharedDocuments = async (req, res, next) => {
+    try {
+      const shares = await Share.find({
+        recipientId: req.user._id,
+        revokedAt: null,
+      })
+        .sort({ createdAt: -1 })
+        .populate([
+          {
+            path: "documentId",
+            select: "originalFilename mimeType size createdAt",
+          },
+          {
+            path: "ownerId",
+            select: "name email",
+          },
+        ]);
+
+      const documents = shares
+        .filter(
+          (share) =>
+            share &&
+            share.revokedAt === null &&
+            share.documentId &&
+            share.documentId._id &&
+            share.ownerId &&
+            share.ownerId._id
+        )
+        .map((share) => ({
+          shareId: share._id.toString(),
+          permission: share.permission,
+          createdAt: share.createdAt,
+          document: {
+            id: share.documentId._id.toString(),
+            originalFilename: share.documentId.originalFilename,
+            mimeType: share.documentId.mimeType,
+            size: share.documentId.size,
+            createdAt: share.documentId.createdAt,
+          },
+          owner: {
+            name: share.ownerId.name,
+            email: share.ownerId.email,
+          },
+        }));
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          documents,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
+  /**
    * Shared authorized handler for viewing (inline) and downloading (attachment)
    * private documents via backend streaming/buffering.
    */
@@ -303,6 +364,7 @@ export const createDocumentController = (
   return {
     uploadDocument,
     listDocuments,
+    listSharedDocuments,
     viewDocument,
     downloadDocument,
   };
