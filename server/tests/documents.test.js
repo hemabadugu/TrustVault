@@ -11,6 +11,7 @@ import {
   createLoginLimiter,
 } from "../src/middleware/rateLimiters.js";
 import Document from "../src/models/Document.js";
+import Share from "../src/models/Share.js";
 import User from "../src/models/User.js";
 import {
   MAX_FILE_SIZE_BYTES,
@@ -159,6 +160,8 @@ describe("Documents & Private Supabase Storage Integration", () => {
         return safeCopy;
       },
     }));
+
+    jest.spyOn(Share, "findOne").mockResolvedValue(null);
 
     mockStorageService = {
       uploadPrivateObject: jest.fn(async ({ storagePath, buffer, contentType }) => {

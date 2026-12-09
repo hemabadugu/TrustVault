@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Document from "../models/Document.js";
+import Share from "../models/Share.js";
 import { defaultStorageService } from "../services/storageService.js";
 import {
   buildContentDisposition,
@@ -96,10 +97,12 @@ export const createDocumentController = (
   };
 
   /**
-   * Shared owner-only handler for viewing (inline) and downloading (attachment)
+   * Shared authorized handler for viewing (inline) and downloading (attachment)
    * private documents via backend streaming/buffering.
+   * Grants access to the document owner or a recipient with an active Share
+   * matching the requested permission ('view' or 'download').
    */
-  const serveOwnerDocument = async (req, res, { disposition }) => {
+  const serveAuthorizedDocument = async (req, res, { disposition }) => {
     const { id } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -127,12 +130,36 @@ export const createDocumentController = (
       });
     }
 
-    // Enforce current database ownership on every request
-    if (doc.ownerId.toString() !== req.user.id) {
-      return res.status(403).json({
-        success: false,
-        message: "Access denied.",
-      });
+    const isOwner = doc.ownerId.toString() === req.user.id;
+
+    if (!isOwner) {
+      let activeShare;
+      try {
+        activeShare = await Share.findOne({
+          documentId: doc._id,
+          recipientId: req.user._id,
+          revokedAt: null,
+        });
+      } catch {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to verify document access.",
+        });
+      }
+
+      if (!activeShare) {
+        return res.status(403).json({
+          success: false,
+          message: "Access denied.",
+        });
+      }
+
+      if (disposition === "attachment" && activeShare.permission !== "download") {
+        return res.status(403).json({
+          success: false,
+          message: "Download permission required.",
+        });
+      }
     }
 
     let fileBuffer;
@@ -177,10 +204,10 @@ export const createDocumentController = (
   };
 
   const viewDocument = (req, res) =>
-    serveOwnerDocument(req, res, { disposition: "inline" });
+    serveAuthorizedDocument(req, res, { disposition: "inline" });
 
   const downloadDocument = (req, res) =>
-    serveOwnerDocument(req, res, { disposition: "attachment" });
+    serveAuthorizedDocument(req, res, { disposition: "attachment" });
 
   return {
     uploadDocument,

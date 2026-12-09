@@ -41,7 +41,7 @@ export const rejectUnexpectedLoginFields = rejectUnexpectedFields(
   ALLOWED_LOGIN_FIELDS
 );
 
-const emailValidationRule = () =>
+export const emailValidationRule = () =>
   body("email")
     .exists({ values: "undefined" })
     .withMessage("Email is required")

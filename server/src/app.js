@@ -43,6 +43,7 @@ export const createApp = ({
   loginLimiter,
   documentUploadLimiter,
   documentReadLimiter,
+  shareWriteLimiter,
   storageService,
 } = {}) => {
   const app = express();
@@ -94,13 +95,14 @@ export const createApp = ({
     createAuthRoutes({ registerLimiter, loginLimiter })
   );
 
-  // Document storage routes
+  // Document storage & sharing routes
   app.use(
     "/api/documents",
     createDocumentRoutes({
       storageService,
       uploadLimiter: documentUploadLimiter,
       readLimiter: documentReadLimiter,
+      shareLimiter: shareWriteLimiter,
     })
   );
 

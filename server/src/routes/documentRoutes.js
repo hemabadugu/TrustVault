@@ -1,10 +1,21 @@
 import { Router } from "express";
 import { createDocumentController } from "../controllers/documentController.js";
 import {
+  createShare,
+  listDocumentShares,
+  revokeShare,
+  updateSharePermission,
+} from "../controllers/shareController.js";
+import {
   documentReadLimiter as defaultDocumentReadLimiter,
   documentUploadLimiter as defaultDocumentUploadLimiter,
+  shareWriteLimiter as defaultShareWriteLimiter,
 } from "../middleware/rateLimiters.js";
 import requireAuth from "../middleware/requireAuth.js";
+import {
+  validateCreateShare,
+  validateUpdateShare,
+} from "../middleware/shareValidation.js";
 import { uploadSingleDocument } from "../middleware/uploadMiddleware.js";
 import { defaultStorageService } from "../services/storageService.js";
 
@@ -12,6 +23,7 @@ export const createDocumentRoutes = ({
   storageService = defaultStorageService,
   uploadLimiter = defaultDocumentUploadLimiter,
   readLimiter = defaultDocumentReadLimiter,
+  shareLimiter = defaultShareWriteLimiter,
 } = {}) => {
   const router = Router();
   const { uploadDocument, listDocuments, viewDocument, downloadDocument } =
@@ -27,6 +39,29 @@ export const createDocumentRoutes = ({
   router.get("/", requireAuth, readLimiter, listDocuments);
   router.get("/:id/view", requireAuth, readLimiter, viewDocument);
   router.get("/:id/download", requireAuth, readLimiter, downloadDocument);
+
+  // Document sharing routes (owner-only, CSRF-protected, rate-limited)
+  router.post(
+    "/:id/shares",
+    requireAuth,
+    shareLimiter,
+    validateCreateShare,
+    createShare
+  );
+  router.get("/:id/shares", requireAuth, readLimiter, listDocumentShares);
+  router.patch(
+    "/:id/shares/:shareId",
+    requireAuth,
+    shareLimiter,
+    validateUpdateShare,
+    updateSharePermission
+  );
+  router.delete(
+    "/:id/shares/:shareId",
+    requireAuth,
+    shareLimiter,
+    revokeShare
+  );
 
   return router;
 };

@@ -87,7 +87,26 @@ export const createDocumentReadLimiter = (overrides = {}) =>
     ...overrides,
   });
 
+/**
+ * Creates a rate limiter for authenticated share creation, update, and
+ * revocation operations.
+ */
+export const createShareWriteLimiter = (overrides = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 30, // Max 30 share mutations per 15 min per authenticated user
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: authenticatedUserOrIpKey,
+    message: {
+      success: false,
+      message: "Too many sharing requests. Please try again later.",
+    },
+    ...overrides,
+  });
+
 export const registerLimiter = createRegisterLimiter();
 export const loginLimiter = createLoginLimiter();
 export const documentUploadLimiter = createDocumentUploadLimiter();
 export const documentReadLimiter = createDocumentReadLimiter();
+export const shareWriteLimiter = createShareWriteLimiter();
