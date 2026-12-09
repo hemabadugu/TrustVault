@@ -1,11 +1,5 @@
 import { Router } from "express";
-import {
-  getCsrfToken,
-  getCurrentUser,
-  loginUser,
-  logoutUser,
-  registerUser,
-} from "../controllers/authController.js";
+import { createAuthController } from "../controllers/authController.js";
 import {
   validateLogin,
   validateRegister,
@@ -19,8 +13,16 @@ import requireAuth from "../middleware/requireAuth.js";
 export const createAuthRoutes = ({
   registerLimiter = defaultRegisterLimiter,
   loginLimiter = defaultLoginLimiter,
+  auditService,
 } = {}) => {
   const router = Router();
+  const {
+    registerUser,
+    loginUser,
+    getCsrfToken,
+    getCurrentUser,
+    logoutUser,
+  } = createAuthController(auditService);
 
   // CSRF token retrieval endpoint for frontend clients
   router.get("/csrf-token", getCsrfToken);
@@ -39,5 +41,3 @@ export const createAuthRoutes = ({
 
   return router;
 };
-
-export default createAuthRoutes();

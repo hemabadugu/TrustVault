@@ -9,15 +9,17 @@ import {
 } from "../utils/fileSecurity.js";
 
 /**
- * Factory creating document controllers backed by the configured storage service.
+ * Factory creating document controllers backed by the configured storage and audit services.
  */
 export const createDocumentController = (
-  storageService = defaultStorageService
+  storageService = defaultStorageService,
+  auditService
 ) => {
   /**
    * POST /api/documents/upload
    * Validates uploaded file content, uploads to private Supabase bucket,
-   * stores metadata in MongoDB, and cleans up the object if metadata save fails.
+   * stores metadata in MongoDB, records DOCUMENT_UPLOAD audit event, and cleans up
+   * both DB metadata and storage object if persistence or auditing fails.
    */
   const uploadDocument = async (req, res) => {
     const validation = validateUploadedFile(req.file);
@@ -44,21 +46,14 @@ export const createDocumentController = (
       });
     }
 
+    let document = null;
     try {
-      const document = await Document.create({
+      document = await Document.create({
         ownerId: req.user._id,
         originalFilename: validation.sanitizedFilename,
         storagePath,
         mimeType: validation.mimeType,
         size: validation.size,
-      });
-
-      return res.status(201).json({
-        success: true,
-        message: "Document uploaded successfully.",
-        data: {
-          document,
-        },
       });
     } catch {
       console.error("Document metadata creation failed; cleaning up object.");
@@ -73,6 +68,44 @@ export const createDocumentController = (
         message: "Failed to save document metadata.",
       });
     }
+
+    try {
+      await auditService.recordEvent({
+        action: "DOCUMENT_UPLOAD",
+        actorUserId: req.user._id,
+        documentId: document._id,
+        documentOwnerId: req.user._id,
+        metadata: {
+          mimeType: validation.mimeType,
+          size: validation.size,
+        },
+      });
+    } catch {
+      console.error("Audit failure during document upload; rolling back.");
+      try {
+        await Document.deleteOne({ _id: document._id });
+      } catch {
+        console.error("Failed to roll back document metadata after audit failure.");
+      }
+      try {
+        await storageService.deletePrivateObject(storagePath);
+      } catch {
+        console.error("Failed to clean up storage object after audit failure.");
+      }
+
+      return res.status(500).json({
+        success: false,
+        message: "Document upload could not be audited.",
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Document uploaded successfully.",
+      data: {
+        document,
+      },
+    });
   };
 
   /**
@@ -99,8 +132,6 @@ export const createDocumentController = (
   /**
    * Shared authorized handler for viewing (inline) and downloading (attachment)
    * private documents via backend streaming/buffering.
-   * Grants access to the document owner or a recipient with an active Share
-   * matching the requested permission ('view' or 'download').
    */
   const serveAuthorizedDocument = async (req, res, { disposition }) => {
     const { id } = req.params;
@@ -131,9 +162,9 @@ export const createDocumentController = (
     }
 
     const isOwner = doc.ownerId.toString() === req.user.id;
+    let activeShare = null;
 
     if (!isOwner) {
-      let activeShare;
       try {
         activeShare = await Share.findOne({
           documentId: doc._id,
@@ -148,6 +179,27 @@ export const createDocumentController = (
       }
 
       if (!activeShare) {
+        try {
+          await auditService.recordEvent({
+            action: "ACCESS_DENIED",
+            actorUserId: req.user._id,
+            documentId: doc._id,
+            documentOwnerId: doc.ownerId,
+            metadata: {
+              reason: "not_shared_or_revoked",
+              attemptedAction:
+                disposition === "attachment"
+                  ? "DOCUMENT_DOWNLOAD"
+                  : "DOCUMENT_VIEW",
+            },
+          });
+        } catch {
+          return res.status(500).json({
+            success: false,
+            message: "Access verification could not be audited.",
+          });
+        }
+
         return res.status(403).json({
           success: false,
           message: "Access denied.",
@@ -155,6 +207,24 @@ export const createDocumentController = (
       }
 
       if (disposition === "attachment" && activeShare.permission !== "download") {
+        try {
+          await auditService.recordEvent({
+            action: "ACCESS_DENIED",
+            actorUserId: req.user._id,
+            documentId: doc._id,
+            documentOwnerId: doc.ownerId,
+            metadata: {
+              reason: "download_permission_required",
+              attemptedAction: "DOCUMENT_DOWNLOAD",
+            },
+          });
+        } catch {
+          return res.status(500).json({
+            success: false,
+            message: "Access verification could not be audited.",
+          });
+        }
+
         return res.status(403).json({
           success: false,
           message: "Download permission required.",
@@ -170,6 +240,27 @@ export const createDocumentController = (
       return res.status(502).json({
         success: false,
         message: "Failed to retrieve document from storage.",
+      });
+    }
+
+    try {
+      await auditService.recordEvent({
+        action:
+          disposition === "attachment" ? "DOCUMENT_DOWNLOAD" : "DOCUMENT_VIEW",
+        actorUserId: req.user._id,
+        documentId: doc._id,
+        documentOwnerId: doc.ownerId,
+        metadata: {
+          mimeType: doc.mimeType,
+          size: doc.size,
+          accessRole: isOwner ? "owner" : activeShare.permission,
+        },
+      });
+    } catch {
+      console.error("Audit failure during document access.");
+      return res.status(500).json({
+        success: false,
+        message: "Document access could not be audited.",
       });
     }
 

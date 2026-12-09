@@ -745,10 +745,24 @@ describe("Documents & Private Supabase Storage Integration", () => {
     );
   });
 
-  test("validateStartupConfig fails safely when Supabase or session env vars are missing/invalid without leaking secrets", () => {
+  test("validateStartupConfig fails safely when Supabase, audit, or session env vars are missing/invalid without leaking secrets", () => {
+    const validAuditSecret =
+      "audit-hmac-secret-at-least-32-characters-long-123456";
+
     expect(() =>
       validateStartupConfig({
         SESSION_SECRET: TEST_SESSION_SECRET,
+        AUDIT_HMAC_SECRET: "",
+        SUPABASE_URL: "https://abcxyz.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "super-secret-value-never-leak",
+        SUPABASE_BUCKET: "trustvault-documents",
+      })
+    ).toThrow("AUDIT_HMAC_SECRET");
+
+    expect(() =>
+      validateStartupConfig({
+        SESSION_SECRET: TEST_SESSION_SECRET,
+        AUDIT_HMAC_SECRET: validAuditSecret,
         SUPABASE_URL: "",
         SUPABASE_SERVICE_ROLE_KEY: "super-secret-value-never-leak",
         SUPABASE_BUCKET: "trustvault-documents",
@@ -759,6 +773,7 @@ describe("Documents & Private Supabase Storage Integration", () => {
     try {
       validateStartupConfig({
         SESSION_SECRET: TEST_SESSION_SECRET,
+        AUDIT_HMAC_SECRET: validAuditSecret,
         SUPABASE_URL: "https://your-project-id.supabase.co",
         SUPABASE_SERVICE_ROLE_KEY: "super-secret-value-never-leak",
         SUPABASE_BUCKET: "trustvault-documents",

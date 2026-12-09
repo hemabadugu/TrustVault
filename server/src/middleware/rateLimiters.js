@@ -105,8 +105,26 @@ export const createShareWriteLimiter = (overrides = {}) =>
     ...overrides,
   });
 
+/**
+ * Creates a rate limiter for authenticated audit log queries and chain verification.
+ */
+export const createAuditReadLimiter = (overrides = {}) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 60, // Max 60 audit read/verify requests per 15 min per user
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: authenticatedUserOrIpKey,
+    message: {
+      success: false,
+      message: "Too many audit log requests. Please try again later.",
+    },
+    ...overrides,
+  });
+
 export const registerLimiter = createRegisterLimiter();
 export const loginLimiter = createLoginLimiter();
 export const documentUploadLimiter = createDocumentUploadLimiter();
 export const documentReadLimiter = createDocumentReadLimiter();
 export const shareWriteLimiter = createShareWriteLimiter();
+export const auditReadLimiter = createAuditReadLimiter();

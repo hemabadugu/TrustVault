@@ -1,11 +1,6 @@
 import { Router } from "express";
 import { createDocumentController } from "../controllers/documentController.js";
-import {
-  createShare,
-  listDocumentShares,
-  revokeShare,
-  updateSharePermission,
-} from "../controllers/shareController.js";
+import { createShareController } from "../controllers/shareController.js";
 import {
   documentReadLimiter as defaultDocumentReadLimiter,
   documentUploadLimiter as defaultDocumentUploadLimiter,
@@ -21,13 +16,16 @@ import { defaultStorageService } from "../services/storageService.js";
 
 export const createDocumentRoutes = ({
   storageService = defaultStorageService,
+  auditService,
   uploadLimiter = defaultDocumentUploadLimiter,
   readLimiter = defaultDocumentReadLimiter,
   shareLimiter = defaultShareWriteLimiter,
 } = {}) => {
   const router = Router();
   const { uploadDocument, listDocuments, viewDocument, downloadDocument } =
-    createDocumentController(storageService);
+    createDocumentController(storageService, auditService);
+  const { createShare, listDocumentShares, updateSharePermission, revokeShare } =
+    createShareController(auditService);
 
   router.post(
     "/upload",
@@ -65,5 +63,3 @@ export const createDocumentRoutes = ({
 
   return router;
 };
-
-export default createDocumentRoutes();
