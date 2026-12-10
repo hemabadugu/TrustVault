@@ -46,6 +46,12 @@ export default function SharedWithMePage() {
     try {
       const result = await documentsApi.viewFile(doc.id, doc.originalFilename);
       if (result.isAttachment || result.contentType === "application/pdf") {
+        if (permission !== "download") {
+          setError(
+            "PDF preview requires download permission. Ask the document owner to grant download access."
+          );
+          return;
+        }
         triggerBlobDownload(result.blob, result.filename);
         setInfo(
           `"${result.filename}" was delivered safely as a file download (PDF inline viewing is disabled by backend security policy).`
@@ -174,6 +180,12 @@ export default function SharedWithMePage() {
                             {getMimeLabel(doc.mimeType)} &middot;{" "}
                             {formatBytes(doc.size)}
                           </p>
+                          {doc.mimeType === "application/pdf" &&
+                            !canDownload && (
+                              <p className="mt-1 text-[11px] font-medium text-amber-600">
+                                PDF preview requires download permission
+                              </p>
+                            )}
                         </td>
                         <td className="px-5 py-3.5 text-xs text-slate-600">
                           <p className="font-medium text-slate-800">

@@ -137,7 +137,7 @@ export default function DashboardPage() {
             </div>
             <p className="mt-2 truncate text-lg font-bold">{user?.name}</p>
             <p className="mt-1 text-xs text-slate-400">
-              Role: <span className="font-semibold text-white">{user?.role}</span>{" "}
+              <span className="font-semibold text-white">Document Owner</span>{" "}
               &middot; CSRF &amp; Audit Enabled
             </p>
           </div>

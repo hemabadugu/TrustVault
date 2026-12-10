@@ -455,15 +455,26 @@ describe("Tamper-Evident Audit Logging System", () => {
     expect(serialized).not.toContain(TEST_AUDIT_HMAC_SECRET);
     expect(serialized).not.toContain(alice.csrfToken);
 
-    // Admin chain verification passes
-    const admin = await loginAs(app, "admin@example.com", userPassword);
-    const verifyRes = await admin.agent.get("/api/audit/verify");
-    expect(verifyRes.status).toBe(200);
-    expect(verifyRes.body.data).toMatchObject({
+    // Full server-side cryptographic chain verification covers all entries,
+    // while GET /api/audit/verify scopes checkedCount strictly to the caller's own records.
+    const fullCheck = await auditService.verifyChain();
+    expect(fullCheck).toMatchObject({
       valid: true,
       checkedCount: auditStore.entries.length,
       issues: [],
     });
+
+    const aliceAuditSummary = await alice.agent.get("/api/audit?limit=100");
+    const verifyRes = await alice.agent.get("/api/audit/verify");
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.data).toMatchObject({
+      valid: true,
+      checkedCount: aliceAuditSummary.body.data.pagination.total,
+      issues: [],
+    });
+    expect(verifyRes.body.data.checkedCount).toBeLessThan(
+      auditStore.entries.length
+    );
   });
 
   test("detects modified, deleted, reordered, and duplicate sequence records in chain verification", async () => {
@@ -609,10 +620,10 @@ describe("Tamper-Evident Audit Logging System", () => {
     expect(mockSession.endSession).toHaveBeenCalledTimes(2);
   });
 
-  test("enforces GET /api/audit owner isolation, admin access, admin-only verify, pagination/filter validation, and read-only HTTP methods", async () => {
+  test("enforces GET /api/audit owner isolation (no admin bypass), safe authenticated verify, pagination/filter validation, and read-only HTTP methods", async () => {
     const alice = await loginAs(app, "alice@example.com", userPassword);
     const bob = await loginAs(app, "bob@example.com", userPassword);
-    const admin = await loginAs(app, "admin@example.com", userPassword);
+    const legacyAdmin = await loginAs(app, "admin@example.com", userPassword);
 
     const aliceUpload = await alice.agent
       .post("/api/documents/upload")
@@ -632,13 +643,23 @@ describe("Tamper-Evident Audit Logging System", () => {
       });
     const bobDocId = bobUpload.body.data.document.id;
 
+    // Share Alice's doc with Bob and have Bob view it so Alice can audit who accessed it
+    const shareRes = await alice.agent
+      .post(`/api/documents/${aliceDocId}/shares`)
+      .set("x-csrf-token", alice.csrfToken)
+      .send({ email: "bob@example.com", permission: "view" });
+    expect(shareRes.status).toBe(201);
+    expect((await bob.agent.get(`/api/documents/${aliceDocId}/view`)).status).toBe(
+      200
+    );
+
     // Unauthenticated rejected
     expect((await request(app).get("/api/audit")).status).toBe(401);
     expect((await request(app).get("/api/audit/verify")).status).toBe(401);
 
-    // Alice sees audit logs for documents she owns and her own account events,
-    // never Bob's documents, Bob's account events, or GENESIS
-    const aliceAudit = await alice.agent.get("/api/audit?page=1&limit=10");
+    // Alice sees audit logs for documents she owns (including Bob's view with actor details)
+    // and her own account events — never Bob's documents, Bob's account events, or GENESIS
+    const aliceAudit = await alice.agent.get("/api/audit?page=1&limit=20");
     expect(aliceAudit.status).toBe(200);
     expect(aliceAudit.body.data.records.length).toBeGreaterThan(0);
     for (const rec of aliceAudit.body.data.records) {
@@ -651,40 +672,79 @@ describe("Tamper-Evident Audit Logging System", () => {
       expect(isOwnedDocEvent || isOwnAccountEvent).toBe(true);
     }
 
-    // Alice querying Bob's documentId or Bob's actorUserId cannot see Bob's logs
+    const bobViewAudit = aliceAudit.body.data.records.find(
+      (rec) =>
+        rec.action === "DOCUMENT_VIEW" &&
+        rec.actorUserId === bobId.toString() &&
+        rec.documentId === aliceDocId
+    );
+    expect(bobViewAudit).toBeDefined();
+    expect(bobViewAudit.actor).toEqual({
+      id: bobId.toString(),
+      name: "Bob Recipient",
+      email: "bob@example.com",
+    });
+    expect(bobViewAudit.document).toEqual({
+      id: aliceDocId,
+      originalFilename: "alice.txt",
+    });
+
+    // Alice querying Bob's documentId or Bob's actorUserId cannot see Bob's own doc/login logs
     const crossOwner = await alice.agent.get(
       `/api/audit?documentId=${bobDocId}`
     );
     expect(crossOwner.status).toBe(200);
     expect(crossOwner.body.data.records).toHaveLength(0);
 
-    const crossActor = await alice.agent.get(
-      `/api/audit?actorUserId=${bobId.toString()}`
+    const bobLoginLeak = await alice.agent.get(
+      `/api/audit?action=USER_LOGIN&actorUserId=${bobId.toString()}`
     );
-    expect(crossActor.status).toBe(200);
-    expect(crossActor.body.data.records).toHaveLength(0);
+    expect(bobLoginLeak.status).toBe(200);
+    expect(bobLoginLeak.body.data.records).toHaveLength(0);
 
-    // Non-admin cannot call /api/audit/verify (403 + ACCESS_DENIED recorded)
-    const nonAdminVerify = await alice.agent.get("/api/audit/verify");
-    expect(nonAdminVerify.status).toBe(403);
+    // Even a legacy role:"admin" user has equal privileges and CANNOT access Alice's/Bob's or GENESIS audit logs
+    const legacyAdminAudit = await legacyAdmin.agent.get("/api/audit?limit=50");
+    expect(legacyAdminAudit.status).toBe(200);
     expect(
-      auditStore.entries.some(
-        (e) =>
-          e.action === "ACCESS_DENIED" &&
-          e.actorUserId?.toString() === aliceId.toString() &&
-          e.metadata?.resource === "/api/audit/verify"
+      legacyAdminAudit.body.data.records.some((r) => r.action === "GENESIS")
+    ).toBe(false);
+    expect(
+      legacyAdminAudit.body.data.records.some(
+        (r) => r.documentId === aliceDocId || r.documentId === bobDocId
       )
-    ).toBe(true);
+    ).toBe(false);
 
-    // Admin sees all events (including logins, genesis, Alice's, and Bob's)
-    const adminAudit = await admin.agent.get("/api/audit?limit=50");
-    expect(adminAudit.status).toBe(200);
-    expect(adminAudit.body.data.records.some((r) => r.action === "GENESIS")).toBe(
-      true
+    // Every authenticated user can safely verify audit integrity without seeing other users' records
+    const aliceVerify = await alice.agent.get("/api/audit/verify");
+    expect(aliceVerify.status).toBe(200);
+    expect(aliceVerify.body.success).toBe(true);
+    expect(aliceVerify.body.data).toMatchObject({
+      valid: true,
+      checkedCount: aliceAudit.body.data.pagination.total,
+      verifiedAt: expect.any(String),
+      issues: [],
+    });
+    expect(aliceVerify.body.data.latestSequence).toBeUndefined();
+
+    // Tampering with Bob's audit record makes Alice's verify fail safely WITHOUT leaking Bob's sequence number
+    const bobOnlyEntry = auditStore.entries.find(
+      (entry) => entry.documentId?.toString() === bobDocId
     );
+    expect(bobOnlyEntry).toBeDefined();
+    const originalAction = bobOnlyEntry.action;
+    bobOnlyEntry.action = "USER_LOGOUT";
+
+    const tamperedVerify = await alice.agent.get("/api/audit/verify");
+    expect(tamperedVerify.status).toBe(200);
+    expect(tamperedVerify.body.data.valid).toBe(false);
+    expect(tamperedVerify.body.data.issues).toEqual([
+      { sequence: null, reason: "CHAIN_INTEGRITY_VIOLATION" },
+    ]);
     expect(
-      adminAudit.body.data.records.some((r) => r.documentId === bobDocId)
-    ).toBe(true);
+      tamperedVerify.body.data.issues.map((issue) => issue.sequence)
+    ).not.toContain(bobOnlyEntry.sequence);
+    expect(JSON.stringify(tamperedVerify.body)).not.toContain(bobDocId);
+    bobOnlyEntry.action = originalAction;
 
     // Invalid pagination/filter queries rejected with 400
     expect((await alice.agent.get("/api/audit?page=0")).status).toBe(400);
@@ -700,25 +760,25 @@ describe("Tamper-Evident Audit Logging System", () => {
     // Clients can never create, modify, or delete audit entries
     expect(
       (
-        await admin.agent
+        await alice.agent
           .post("/api/audit")
-          .set("x-csrf-token", admin.csrfToken)
+          .set("x-csrf-token", alice.csrfToken)
           .send({ action: "USER_LOGIN" })
       ).status
     ).toBe(404);
     expect(
       (
-        await admin.agent
+        await alice.agent
           .patch("/api/audit/1")
-          .set("x-csrf-token", admin.csrfToken)
+          .set("x-csrf-token", alice.csrfToken)
           .send({ action: "USER_LOGIN" })
       ).status
     ).toBe(404);
     expect(
       (
-        await admin.agent
+        await alice.agent
           .delete("/api/audit/1")
-          .set("x-csrf-token", admin.csrfToken)
+          .set("x-csrf-token", alice.csrfToken)
       ).status
     ).toBe(404);
   });

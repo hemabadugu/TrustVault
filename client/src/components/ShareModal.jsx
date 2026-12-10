@@ -37,7 +37,10 @@ export default function ShareModal({ documentItem, onClose }) {
     };
 
     loadShares();
-    return () => {
+    const activeShares = shares.filter((item) => !item.revokedAt);
+  const revokedShares = shares.filter((item) => Boolean(item.revokedAt));
+
+  return () => {
       active = false;
     };
   }, [documentItem.id]);
@@ -104,8 +107,19 @@ export default function ShareModal({ documentItem, onClose }) {
     setBusyShareId(shareId);
 
     try {
-      await sharesApi.revoke(documentItem.id, shareId);
-      setShares((prev) => prev.filter((item) => item.id !== shareId));
+      const res = await sharesApi.revoke(documentItem.id, shareId);
+      const revokedShare = res?.data?.share;
+      setShares((prev) =>
+        prev.map((item) =>
+          item.id === shareId
+            ? {
+                ...item,
+                revokedAt:
+                  revokedShare?.revokedAt || new Date().toISOString(),
+              }
+            : item
+        )
+      );
       setConfirmRevokeId(null);
       setSuccess("Access revoked immediately.");
     } catch (err) {
@@ -114,6 +128,9 @@ export default function ShareModal({ documentItem, onClose }) {
       setBusyShareId(null);
     }
   };
+
+  const activeShares = shares.filter((item) => !item.revokedAt);
+  const revokedShares = shares.filter((item) => Boolean(item.revokedAt));
 
   return (
     <div
@@ -205,27 +222,30 @@ export default function ShareModal({ documentItem, onClose }) {
           {/* Active Shares List */}
           <div>
             <h3 className="mb-3 text-sm font-semibold text-slate-900">
-              Active Recipients ({shares.length})
+              Active Recipients ({activeShares.length})
             </h3>
 
             {loading ? (
               <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-8 text-sm text-slate-500">
                 <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                <span>Loading active shares...</span>
+                <span>Loading share records...</span>
               </div>
-            ) : shares.length === 0 ? (
+            ) : activeShares.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-8 text-center text-sm text-slate-500">
-                This document is private and not shared with anyone yet.
+                No active recipients for this document.
               </div>
             ) : (
               <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
-                {shares.map((share) => {
+                {activeShares.map((share) => {
                   const isBusy = busyShareId === share.id;
                   const recipientEmail =
                     share.recipient?.email || share.recipientId;
                   const recipientName = share.recipient?.name;
 
-                  return (
+                  const activeShares = shares.filter((item) => !item.revokedAt);
+  const revokedShares = shares.filter((item) => Boolean(item.revokedAt));
+
+  return (
                     <div
                       key={share.id}
                       className="flex flex-col gap-3 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -291,6 +311,44 @@ export default function ShareModal({ documentItem, onClose }) {
               </div>
             )}
           </div>
+
+          {/* Revoked Shares History */}
+          {!loading && revokedShares.length > 0 && (
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-slate-900">
+                Revoked Access History ({revokedShares.length})
+              </h3>
+              <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
+                {revokedShares.map((share) => {
+                  const recipientEmail =
+                    share.recipient?.email || share.recipientId;
+                  const recipientName = share.recipient?.name;
+
+                  return (
+                    <div
+                      key={share.id}
+                      className="flex flex-col gap-2 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {recipientName || recipientEmail}
+                        </p>
+                        <p className="truncate text-xs text-slate-500">
+                          {recipientEmail} &middot; Granted{" "}
+                          <span className="font-medium">{share.permission}</span>{" "}
+                          on {formatDateTime(share.createdAt)} &middot; Revoked{" "}
+                          {formatDateTime(share.revokedAt)}
+                        </p>
+                      </div>
+                      <span className="inline-flex w-fit shrink-0 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                        Revoked
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

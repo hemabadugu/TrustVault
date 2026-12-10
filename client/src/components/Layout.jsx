@@ -22,7 +22,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Layout({ title, subtitle, children }) {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { isSupported: spotlightSupported } = useSpotlight();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -109,14 +109,8 @@ export default function Layout({ title, subtitle, children }) {
               {user?.name}
             </p>
             <p className="truncate text-[11px] text-slate-400">{user?.email}</p>
-            <span
-              className={`mt-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                isAdmin
-                  ? "bg-blue-500/20 text-blue-300 ring-1 ring-blue-400/30"
-                  : "bg-slate-800 text-slate-300"
-              }`}
-            >
-              {user?.role || "user"}
+            <span className="mt-2 inline-flex items-center rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+              Document Owner
             </span>
           </div>
 

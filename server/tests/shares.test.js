@@ -20,6 +20,10 @@ const TEST_CSRF_SECRET =
   "f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f00";
 
 const SAMPLE_TXT_BYTES = Buffer.from("Confidential TrustVault shared file.", "utf8");
+const SAMPLE_PDF_BYTES = Buffer.from(
+  "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n",
+  "ascii"
+);
 
 class InMemorySessionStore extends session.Store {
   constructor() {
@@ -138,6 +142,21 @@ describe("Document Sharing, Permissions, and Revocation", () => {
       docStore.set(doc._id.toString(), doc);
       return doc;
     });
+
+    jest.spyOn(Document, "find").mockImplementation((query = {}) => ({
+      sort: async () => {
+        const docs = [...docStore.values()].filter((stored) => {
+          if (
+            query.ownerId &&
+            stored.ownerId.toString() !== query.ownerId.toString()
+          ) {
+            return false;
+          }
+          return true;
+        });
+        return docs.reverse().map((doc) => doc.toJSON());
+      },
+    }));
 
     jest.spyOn(Document, "findById").mockImplementation((id) => {
       const execute = async (fields) => {
@@ -587,10 +606,20 @@ describe("Document Sharing, Permissions, and Revocation", () => {
       403
     );
 
-    // Active shares list is now empty
+    // Active shares list is now empty, while ?includeRevoked=true preserves full share history
     const listAfter = await alice.agent.get(`/api/documents/${docId}/shares`);
     expect(listAfter.status).toBe(200);
     expect(listAfter.body.data.shares).toHaveLength(0);
+
+    const listHistory = await alice.agent.get(
+      `/api/documents/${docId}/shares?includeRevoked=true`
+    );
+    expect(listHistory.status).toBe(200);
+    expect(listHistory.body.data.shares).toHaveLength(1);
+    expect(listHistory.body.data.shares[0].revokedAt).toBeTruthy();
+    expect(listHistory.body.data.shares[0].recipient.email).toBe(
+      "bob@example.com"
+    );
 
     // Updating or re-revoking a revoked share is rejected
     expect(
@@ -617,5 +646,134 @@ describe("Document Sharing, Permissions, and Revocation", () => {
       .send({ email: "bob@example.com", permission: "view" });
     expect(reShare.status).toBe(201);
     expect((await bob.agent.get(`/api/documents/${docId}/view`)).status).toBe(200);
+  });
+
+  test("two ordinary users independently own documents and cannot manage each other's documents", async () => {
+    const alice = await loginAs(app, "alice@example.com", userPassword);
+    const bob = await loginAs(app, "bob@example.com", userPassword);
+
+    const aliceDocId = await uploadAliceDoc(alice);
+
+    const bobUpload = await bob.agent
+      .post("/api/documents/upload")
+      .set("x-csrf-token", bob.csrfToken)
+      .attach("file", SAMPLE_TXT_BYTES, {
+        filename: "bob-private.txt",
+        contentType: "text/plain",
+      });
+    expect(bobUpload.status).toBe(201);
+    const bobDocId = bobUpload.body.data.document.id;
+
+    // Each owner lists only their own uploaded documents
+    const aliceList = await alice.agent.get("/api/documents");
+    expect(aliceList.body.data.documents.map((d) => d.id)).toEqual([aliceDocId]);
+
+    const bobList = await bob.agent.get("/api/documents");
+    expect(bobList.body.data.documents.map((d) => d.id)).toEqual([bobDocId]);
+
+    // Cross-management is denied even when Bob shares his document with Alice
+    const shareWithAlice = await bob.agent
+      .post(`/api/documents/${bobDocId}/shares`)
+      .set("x-csrf-token", bob.csrfToken)
+      .send({ email: "alice@example.com", permission: "download" });
+    expect(shareWithAlice.status).toBe(201);
+    const bobShareId = shareWithAlice.body.data.share.id;
+
+    // Alice can download Bob's shared document, but NEVER manage or revoke shares on it
+    expect((await alice.agent.get(`/api/documents/${bobDocId}/download`)).status).toBe(
+      200
+    );
+    expect((await alice.agent.get(`/api/documents/${bobDocId}/shares`)).status).toBe(
+      403
+    );
+    expect(
+      (
+        await alice.agent
+          .patch(`/api/documents/${bobDocId}/shares/${bobShareId}`)
+          .set("x-csrf-token", alice.csrfToken)
+          .send({ permission: "view" })
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await alice.agent
+          .delete(`/api/documents/${bobDocId}/shares/${bobShareId}`)
+          .set("x-csrf-token", alice.csrfToken)
+      ).status
+    ).toBe(403);
+  });
+
+  test("blocks view-only recipients from receiving PDF bytes on both /view and /download while allowing download-authorized recipients and non-PDF views", async () => {
+    const alice = await loginAs(app, "alice@example.com", userPassword);
+    const bob = await loginAs(app, "bob@example.com", userPassword);
+
+    const pdfUpload = await alice.agent
+      .post("/api/documents/upload")
+      .set("x-csrf-token", alice.csrfToken)
+      .attach("file", SAMPLE_PDF_BYTES, {
+        filename: "board-brief.pdf",
+        contentType: "application/pdf",
+      });
+    expect(pdfUpload.status).toBe(201);
+    const pdfDocId = pdfUpload.body.data.document.id;
+
+    // Owner retains PDF /view and /download access
+    expect((await alice.agent.get(`/api/documents/${pdfDocId}/view`)).status).toBe(
+      200
+    );
+    expect(
+      (await alice.agent.get(`/api/documents/${pdfDocId}/download`)).status
+    ).toBe(200);
+
+    // Share PDF with Bob as view-only
+    const shareRes = await alice.agent
+      .post(`/api/documents/${pdfDocId}/shares`)
+      .set("x-csrf-token", alice.csrfToken)
+      .send({ email: "bob@example.com", permission: "view" });
+    expect(shareRes.status).toBe(201);
+    const shareId = shareRes.body.data.share.id;
+
+    mockStorageService.downloadPrivateObject.mockClear();
+
+    const bobPdfView = await bob.agent.get(`/api/documents/${pdfDocId}/view`);
+    expect(bobPdfView.status).toBe(403);
+    expect(bobPdfView.body.success).toBe(false);
+    expect(bobPdfView.body.message).toMatch(/download permission/i);
+    expect(bobPdfView.text).not.toContain("%PDF-");
+
+    const bobPdfDownload = await bob.agent.get(
+      `/api/documents/${pdfDocId}/download`
+    );
+    expect(bobPdfDownload.status).toBe(403);
+    expect(bobPdfDownload.text).not.toContain("%PDF-");
+
+    // Storage service should never be called for blocked PDF access
+    expect(mockStorageService.downloadPrivateObject).not.toHaveBeenCalled();
+
+    // Non-PDF view-only sharing continues to succeed on /view
+    const txtDocId = await uploadAliceDoc(alice);
+    await alice.agent
+      .post(`/api/documents/${txtDocId}/shares`)
+      .set("x-csrf-token", alice.csrfToken)
+      .send({ email: "bob@example.com", permission: "view" });
+    expect((await bob.agent.get(`/api/documents/${txtDocId}/view`)).status).toBe(
+      200
+    );
+
+    // Upgrading PDF share to download allows both /download and /view
+    const upgradeRes = await alice.agent
+      .patch(`/api/documents/${pdfDocId}/shares/${shareId}`)
+      .set("x-csrf-token", alice.csrfToken)
+      .send({ permission: "download" });
+    expect(upgradeRes.status).toBe(200);
+
+    const allowedDownload = await bob.agent.get(
+      `/api/documents/${pdfDocId}/download`
+    );
+    expect(allowedDownload.status).toBe(200);
+    expect(Buffer.from(allowedDownload.body).toString("ascii")).toContain("%PDF-");
+
+    const allowedView = await bob.agent.get(`/api/documents/${pdfDocId}/view`);
+    expect(allowedView.status).toBe(200);
   });
 });

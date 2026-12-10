@@ -291,6 +291,32 @@ export const createDocumentController = (
           message: "Download permission required.",
         });
       }
+
+      if (doc.mimeType === "application/pdf" && activeShare.permission !== "download") {
+        try {
+          await auditService.recordEvent({
+            action: "ACCESS_DENIED",
+            actorUserId: req.user._id,
+            documentId: doc._id,
+            documentOwnerId: doc.ownerId,
+            metadata: {
+              reason: "pdf_requires_download_permission",
+              attemptedAction: "DOCUMENT_VIEW",
+            },
+          });
+        } catch {
+          return res.status(500).json({
+            success: false,
+            message: "Access verification could not be audited.",
+          });
+        }
+
+        return res.status(403).json({
+          success: false,
+          message:
+            "PDF preview requires download permission. Ask the document owner to grant download access.",
+        });
+      }
     }
 
     let fileBuffer;

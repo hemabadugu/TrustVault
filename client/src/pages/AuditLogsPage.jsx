@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import AlertBanner from "../components/AlertBanner";
 import Layout from "../components/Layout";
-import { useAuth } from "../context/AuthContext";
 import { auditApi } from "../services/api";
 import { AUDIT_ACTION_LABELS, formatDateTime } from "../utils/formatters";
 
@@ -25,7 +24,6 @@ const ACTION_BADGE_COLORS = {
 };
 
 export default function AuditLogsPage() {
-  const { isAdmin } = useAuth();
   const [records, setRecords] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
@@ -124,105 +122,101 @@ export default function AuditLogsPage() {
   return (
     <Layout
       title="Audit Logs"
-      subtitle={
-        isAdmin
-          ? "Administrator view: all system events and cryptographic chain verification"
-          : "Events for documents you own and your own account activity"
-      }
+      subtitle="Events for documents you own and your own account activity"
     >
       <div className="space-y-6">
-        {/* Admin-only Chain Verification */}
-        {isAdmin && (
-          <section className="rounded-xl border border-slate-800 bg-slate-950 p-5 text-white shadow-sm">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600/20 text-blue-300 ring-1 ring-blue-500/40">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold">
-                    Admin Hash-Chain Integrity Verification
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Recomputes SHA-256 HMAC signatures from Genesis to the latest
-                    entry via{" "}
-                    <code className="text-blue-300">GET /api/audit/verify</code>.
-                  </p>
-                </div>
+        {/* Authenticated Vault Chain Verification */}
+        <section className="rounded-xl border border-slate-800 bg-slate-950 p-5 text-white shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600/20 text-blue-300 ring-1 ring-blue-500/40">
+                <ShieldCheck className="h-5 w-5" />
               </div>
+              <div>
+                <h2 className="text-base font-semibold">
+                  Vault Audit Integrity Verification
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Verifies tamper-evident SHA-256 HMAC signatures and checks
+                  your owned document and account audit history via{" "}
+                  <code className="text-blue-300">GET /api/audit/verify</code>.
+                </p>
+              </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={handleVerifyChain}
-                disabled={verifying}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
-              >
-                {verifying ? (
+            <button
+              type="button"
+              onClick={handleVerifyChain}
+              disabled={verifying}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+            >
+              {verifying ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Verify Audit Chain</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {verifyError && (
+            <AlertBanner
+              variant="error"
+              message={verifyError}
+              onDismiss={() => setVerifyError("")}
+              className="mt-4"
+            />
+          )}
+
+          {verifyResult && (
+            <div
+              className={`mt-4 rounded-lg border p-4 text-sm ${
+                verifyResult.valid
+                  ? "border-emerald-500/40 bg-emerald-950/50 text-emerald-100"
+                  : "border-red-500/40 bg-red-950/50 text-red-100"
+              }`}
+            >
+              <div className="flex items-center gap-2 font-semibold">
+                {verifyResult.valid ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Verifying...</span>
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    <span>Audit Chain Verified — No Tampering Detected</span>
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="h-4 w-4" />
-                    <span>Verify Audit Chain</span>
+                    <ShieldAlert className="h-4 w-4 text-red-400" />
+                    <span>Chain Integrity Violation Detected</span>
                   </>
                 )}
-              </button>
-            </div>
-
-            {verifyError && (
-              <AlertBanner
-                variant="error"
-                message={verifyError}
-                onDismiss={() => setVerifyError("")}
-                className="mt-4"
-              />
-            )}
-
-            {verifyResult && (
-              <div
-                className={`mt-4 rounded-lg border p-4 text-sm ${
-                  verifyResult.valid
-                    ? "border-emerald-500/40 bg-emerald-950/50 text-emerald-100"
-                    : "border-red-500/40 bg-red-950/50 text-red-100"
-                }`}
-              >
-                <div className="flex items-center gap-2 font-semibold">
-                  {verifyResult.valid ? (
-                    <>
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      <span>Audit Chain Verified — No Tampering Detected</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldAlert className="h-4 w-4 text-red-400" />
-                      <span>Chain Integrity Violation Detected</span>
-                    </>
-                  )}
-                </div>
-                <p className="mt-1 text-xs opacity-90">
-                  Checked {verifyResult.checkedCount} record(s) &middot; Latest
-                  sequence:{" "}
-                  {verifyResult.latestSequence === null
-                    ? "none"
-                    : verifyResult.latestSequence}
-                </p>
-
-                {Array.isArray(verifyResult.issues) &&
-                  verifyResult.issues.length > 0 && (
-                    <ul className="mt-3 space-y-1 font-mono text-xs">
-                      {verifyResult.issues.map((issue, idx) => (
-                        <li key={idx}>
-                          Seq #{issue.sequence}: {issue.reason}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
               </div>
-            )}
-          </section>
-        )}
+              <p className="mt-1 text-xs opacity-90">
+                Verified {verifyResult.checkedCount} vault record(s)
+                {verifyResult.verifiedAt
+                  ? ` · ${formatDateTime(verifyResult.verifiedAt)}`
+                  : ""}
+              </p>
+
+              {Array.isArray(verifyResult.issues) &&
+                verifyResult.issues.length > 0 && (
+                  <ul className="mt-3 space-y-1 font-mono text-xs">
+                    {verifyResult.issues.map((issue, idx) => (
+                      <li key={idx}>
+                        {issue.sequence !== null && issue.sequence !== undefined
+                          ? `Seq #${issue.sequence}`
+                          : "Chain"}
+                        : {issue.reason}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </div>
+          )}
+        </section>
 
         {/* Filters */}
         <form
@@ -346,11 +340,36 @@ export default function AuditLogsPage() {
                             {rec.action}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-mono text-slate-600">
-                          {rec.actorUserId ? `${rec.actorUserId.slice(0, 8)}…` : "—"}
+                        <td className="px-4 py-3 text-slate-600">
+                          {rec.actor ? (
+                            <div>
+                              <p className="font-medium text-slate-800">
+                                {rec.actor.name}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {rec.actor.email}
+                              </p>
+                            </div>
+                          ) : rec.actorUserId ? (
+                            <span className="font-mono">
+                              {rec.actorUserId.slice(0, 8)}…
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-slate-600">
-                          {rec.documentId ? `${rec.documentId.slice(0, 8)}…` : "—"}
+                        <td className="px-4 py-3 text-slate-600">
+                          {rec.document?.originalFilename ? (
+                            <span className="font-medium text-slate-800">
+                              {rec.document.originalFilename}
+                            </span>
+                          ) : rec.documentId ? (
+                            <span className="font-mono">
+                              {rec.documentId.slice(0, 8)}…
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="max-w-xs truncate px-4 py-3 font-mono text-[11px] text-slate-600">
                           {rec.metadata && Object.keys(rec.metadata).length > 0

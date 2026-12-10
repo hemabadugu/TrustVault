@@ -161,7 +161,9 @@ export const createShareController = (auditService) => {
 
   /**
    * GET /api/documents/:id/shares
-   * Lists active shares for a document owned by the current user.
+   * Lists shares for a document owned by the current user.
+   * Defaults to active shares (`revokedAt: null`); pass `?includeRevoked=true`
+   * to view both active and revoked shares.
    */
   const listDocumentShares = async (req, res, next) => {
     try {
@@ -177,11 +179,19 @@ export const createShareController = (auditService) => {
         });
       }
 
-      const shares = await Share.find({
+      const includeRevoked =
+        req.query?.includeRevoked === "true" ||
+        req.query?.includeRevoked === "1";
+
+      const filter = {
         documentId: ownership.doc._id,
         ownerId: req.user._id,
-        revokedAt: null,
-      })
+      };
+      if (!includeRevoked) {
+        filter.revokedAt = null;
+      }
+
+      const shares = await Share.find(filter)
         .sort({ createdAt: -1 })
         .populate("recipientId", "name email");
 

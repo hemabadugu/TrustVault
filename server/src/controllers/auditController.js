@@ -1,16 +1,100 @@
 import mongoose from "mongoose";
 import { matchedData } from "express-validator";
+import Document from "../models/Document.js";
+import User from "../models/User.js";
+
+const buildOwnerAuditScope = (userObjectId) => ({
+  $or: [
+    { documentOwnerId: userObjectId },
+    {
+      documentId: null,
+      documentOwnerId: null,
+      actorUserId: userObjectId,
+    },
+  ],
+});
+
+const serializeAuditRecord = (record) =>
+  typeof record?.toJSON === "function" ? record.toJSON() : { ...record };
+
+/**
+ * Resolves safe display details (actor name/email and document filename) strictly
+ * for records already scoped to the authenticated user's own account/documents.
+ */
+const enrichScopedAuditRecords = async (records) => {
+  const userCache = new Map();
+  const docCache = new Map();
+
+  const resolveUser = async (userId) => {
+    if (!userId) return null;
+    const key = userId.toString();
+    if (userCache.has(key)) return userCache.get(key);
+
+    let safeUser = null;
+    try {
+      const found = await User.findById(key);
+      if (found) {
+        safeUser = {
+          id: found._id ? found._id.toString() : key,
+          name: found.name,
+          email: found.email,
+        };
+      }
+    } catch {
+      safeUser = null;
+    }
+    userCache.set(key, safeUser);
+    return safeUser;
+  };
+
+  const resolveDocument = async (documentId) => {
+    if (!documentId) return null;
+    const key = documentId.toString();
+    if (docCache.has(key)) return docCache.get(key);
+
+    let safeDoc = null;
+    try {
+      const found = await Document.findById(key);
+      if (found) {
+        safeDoc = {
+          id: found._id ? found._id.toString() : key,
+          originalFilename: found.originalFilename,
+        };
+      }
+    } catch {
+      safeDoc = null;
+    }
+    docCache.set(key, safeDoc);
+    return safeDoc;
+  };
+
+  return Promise.all(
+    records.map(async (raw) => {
+      const record = serializeAuditRecord(raw);
+      const [actor, document] = await Promise.all([
+        resolveUser(record.actorUserId),
+        resolveDocument(record.documentId),
+      ]);
+      return {
+        ...record,
+        ...(actor ? { actor } : {}),
+        ...(document ? { document } : {}),
+      };
+    })
+  );
+};
 
 /**
  * Factory creating read-only Audit API controllers backed by auditService.
+ * Every authenticated user has equal privileges and sees only audit records
+ * for documents they own and their own account-level events.
  * Clients can never create, modify, or delete audit entries through HTTP routes.
  */
 export const createAuditController = (auditService) => {
   /**
    * GET /api/audit
-   * - Admins can view all audit records (with optional validated filters).
-   * - Standard users can view audit records for documents they own as well as
-   *   their own account-level events (register, login, logout, own denials).
+   * Lists audit records strictly scoped to documents owned by the caller
+   * plus the caller's own account-level events (register, login, logout, own denials).
    */
   const listAuditLogs = async (req, res, next) => {
     try {
@@ -36,27 +120,11 @@ export const createAuditController = (auditService) => {
         baseFilter.actorUserId = new mongoose.Types.ObjectId(validated.actorUserId);
       }
 
-      let filter = baseFilter;
-
-      // Non-admin users are scoped to documents they own plus their own
-      // account-level events (never other users' account events or GENESIS).
-      if (req.user.role !== "admin") {
-        const nonAdminScope = {
-          $or: [
-            { documentOwnerId: req.user._id },
-            {
-              documentId: null,
-              documentOwnerId: null,
-              actorUserId: req.user._id,
-            },
-          ],
-        };
-
-        filter =
-          Object.keys(baseFilter).length > 0
-            ? { $and: [baseFilter, nonAdminScope] }
-            : nonAdminScope;
-      }
+      const ownerScope = buildOwnerAuditScope(req.user._id);
+      const filter =
+        Object.keys(baseFilter).length > 0
+          ? { $and: [baseFilter, ownerScope] }
+          : ownerScope;
 
       const { records, total } = await auditService.queryEvents({
         filter,
@@ -64,10 +132,12 @@ export const createAuditController = (auditService) => {
         limit,
       });
 
+      const enrichedRecords = await enrichScopedAuditRecords(records);
+
       return res.status(200).json({
         success: true,
         data: {
-          records,
+          records: enrichedRecords,
           pagination: {
             page,
             limit,
@@ -83,31 +153,53 @@ export const createAuditController = (auditService) => {
 
   /**
    * GET /api/audit/verify
-   * Admin-only full hash-chain integrity verification.
+   * Safe authenticated audit integrity verification.
+   * Verifies the full tamper-evident HMAC hash chain server-side without exposing
+   * other users' audit records, counts, IDs, or sequence numbers.
    */
   const verifyAuditChain = async (req, res, next) => {
     try {
-      if (req.user.role !== "admin") {
-        await auditService.recordEvent({
-          action: "ACCESS_DENIED",
-          actorUserId: req.user._id,
-          metadata: {
-            reason: "admin_role_required",
-            resource: "/api/audit/verify",
-          },
-        });
+      const ownerScope = buildOwnerAuditScope(req.user._id);
 
-        return res.status(403).json({
-          success: false,
-          message: "Admin privileges required.",
-        });
-      }
+      const [fullVerification, ownQuery] = await Promise.all([
+        auditService.verifyChain(),
+        auditService.queryEvents({
+          filter: ownerScope,
+          page: 1,
+          limit: 1000,
+        }),
+      ]);
 
-      const verification = await auditService.verifyChain();
+      const ownSequences = new Set(ownQuery.records.map((rec) => rec.sequence));
+      const ownIssues = fullVerification.issues
+        .filter((issue) => ownSequences.has(issue.sequence))
+        .map((issue) => ({
+          sequence: issue.sequence,
+          reason: issue.reason,
+        }));
+
+      const hasExternalViolation =
+        !fullVerification.valid &&
+        ownIssues.length < fullVerification.issues.length;
+
+      const safeIssues = hasExternalViolation
+        ? [
+            ...ownIssues,
+            {
+              sequence: null,
+              reason: "CHAIN_INTEGRITY_VIOLATION",
+            },
+          ]
+        : ownIssues;
 
       return res.status(200).json({
         success: true,
-        data: verification,
+        data: {
+          valid: fullVerification.valid,
+          checkedCount: ownQuery.total,
+          verifiedAt: new Date().toISOString(),
+          issues: safeIssues,
+        },
       });
     } catch (error) {
       return next(error);

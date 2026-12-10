@@ -323,10 +323,15 @@ export const documentsApi = {
 };
 
 export const sharesApi = {
-  listForDocument: (documentId) =>
-    apiRequest(`/api/documents/${encodeURIComponent(documentId)}/shares`, {
-      method: "GET",
-    }),
+  listForDocument: (documentId, { includeRevoked = true } = {}) => {
+    const suffix = includeRevoked ? "?includeRevoked=true" : "";
+    return apiRequest(
+      `/api/documents/${encodeURIComponent(documentId)}/shares${suffix}`,
+      {
+        method: "GET",
+      }
+    );
+  },
 
   create: (documentId, { email, permission }) =>
     apiRequest(`/api/documents/${encodeURIComponent(documentId)}/shares`, {
