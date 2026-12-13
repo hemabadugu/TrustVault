@@ -59,7 +59,7 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <div className="auth-glass-card rounded-2xl p-6 sm:p-8">
+      <div className="auth-glass-card login-glass-card rounded-2xl p-6 sm:p-8">
           {infoMessage && (
             <AlertBanner
               variant="success"

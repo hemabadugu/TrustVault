@@ -630,6 +630,21 @@ div.bg-slate-950:not(.min-h-screen) {
   background-color: rgba(8, 8, 10, 0.72);
 }
 
+.auth-glass-card.login-glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(18, 18, 22, 0.42) 0%,
+    rgba(10, 10, 14, 0.54) 100%
+  );
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, 0.68),
+    0 0 32px rgba(120, 13, 45, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 /* ==========================================================================
    Authenticated Dashboard Fixed Shield Background & Glassmorphism (Layout only)
    Layer 1: Full-screen background image (.dashboard-bg-image)
