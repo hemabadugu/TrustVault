@@ -124,14 +124,12 @@ export default function AuditLogsPage() {
       title="Audit Logs"
       subtitle="Events for documents you own and your own account activity"
     >
-      <div className="space-y-6">
-        {/* Authenticated Vault Chain Verification */}
-        <section className="rounded-xl border border-slate-800 bg-slate-950 p-5 text-white shadow-sm">
+      <div className="space-y-8">
+        {/* Authenticated Vault Chain Verification (Borderless) */}
+        <section className="space-y-4 border-b border-white/10 pb-6 text-white">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600/20 text-blue-300 ring-1 ring-blue-500/40">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-300" />
               <div>
                 <h2 className="text-base font-semibold">
                   Vault Audit Integrity Verification
@@ -218,11 +216,8 @@ export default function AuditLogsPage() {
           )}
         </section>
 
-        {/* Filters */}
-        <form
-          onSubmit={handleApplyFilters}
-          className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
-        >
+        {/* Filters (Borderless) */}
+        <form onSubmit={handleApplyFilters}>
           <div className="grid gap-3 sm:grid-cols-[200px_1fr_auto_auto]">
             <select
               value={actionFilter}
@@ -272,17 +267,17 @@ export default function AuditLogsPage() {
           />
         )}
 
-        {/* Audit Table */}
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+        {/* Audit Table (Borderless) */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
               <ScrollText className="h-4 w-4 text-blue-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-white">
                 Audit Trail ({pagination.total})
               </h2>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-600">
+            <div className="flex items-center gap-2 text-xs text-[#9CA3AF]">
               <span>Per page:</span>
               <select
                 value={pagination.limit}
@@ -298,18 +293,18 @@ export default function AuditLogsPage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#9CA3AF]">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
               <span>Loading audit events...</span>
             </div>
           ) : records.length === 0 ? (
-            <div className="px-6 py-12 text-center text-sm text-slate-500">
+            <div className="py-12 text-center text-sm text-[#9CA3AF]">
               No matching audit records found.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold uppercase tracking-wide text-slate-500">
+                <thead className="border-b border-white/10 font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   <tr>
                     <th className="px-4 py-3">Seq</th>
                     <th className="px-4 py-3">Timestamp</th>
@@ -320,13 +315,13 @@ export default function AuditLogsPage() {
                     <th className="px-4 py-3">HMAC Hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-white/10">
                   {records.map((rec) => {
                     const badgeClass =
                       ACTION_BADGE_COLORS[rec.action] ||
                       "bg-slate-100 text-slate-700 ring-1 ring-slate-200";
                     return (
-                      <tr key={rec.id || rec.sequence} className="hover:bg-slate-50">
+                      <tr key={rec.id || rec.sequence} className="transition hover:bg-white/[0.04]">
                         <td className="px-4 py-3 font-mono font-semibold text-slate-900">
                           #{rec.sequence}
                         </td>
@@ -391,7 +386,7 @@ export default function AuditLogsPage() {
           )}
 
           {/* Pagination Footer */}
-          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-[#9CA3AF]">
             <span>
               Page <strong>{pagination.page}</strong> of{" "}
               <strong>{pagination.totalPages}</strong>

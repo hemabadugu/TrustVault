@@ -77,13 +77,13 @@ export default function UploadCard({ onUploadSuccess }) {
   };
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-      <div className="mb-4 flex items-center justify-between">
+    <section className="space-y-4">
+      <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-white">
             Upload Private Document
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-[#9CA3AF]">
             Allowed: PDF, PNG, JPEG, TXT, MP4, WebM &middot; Maximum 10 MB
           </p>
         </div>
@@ -101,10 +101,10 @@ export default function UploadCard({ onUploadSuccess }) {
           onDragLeave={() => setDragActive(false)}
           onDrop={handleDrop}
           onClick={() => inputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-7 text-center transition ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-7 text-center backdrop-blur-xs transition ${
             dragActive
               ? "border-blue-500 bg-blue-50/70"
-              : "border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-slate-50"
+              : "border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-white/[0.04]"
           }`}
         >
           <input

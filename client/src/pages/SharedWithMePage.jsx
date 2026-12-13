@@ -116,11 +116,11 @@ export default function SharedWithMePage() {
           />
         )}
 
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
               <Share2 className="h-4 w-4 text-blue-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-white">
                 Shared Documents ({sharedItems.length})
               </h2>
             </div>
@@ -138,16 +138,16 @@ export default function SharedWithMePage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#9CA3AF]">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
               <span>Loading shared documents...</span>
             </div>
           ) : sharedItems.length === 0 ? (
-            <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-700">
+            <div className="py-12 text-center">
+              <p className="text-sm font-medium text-[#D1D5DB]">
                 No documents shared with you yet
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#9CA3AF]">
                 When another user shares a document with your email, it will
                 appear here with the assigned view or download permission.
               </p>
@@ -155,23 +155,23 @@ export default function SharedWithMePage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <thead className="border-b border-white/10 text-xs font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   <tr>
-                    <th className="px-5 py-3">Filename</th>
-                    <th className="px-5 py-3">Owner</th>
-                    <th className="px-5 py-3">Shared Date</th>
-                    <th className="px-5 py-3">Permission</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">Filename</th>
+                    <th className="px-4 py-3">Owner</th>
+                    <th className="px-4 py-3">Shared Date</th>
+                    <th className="px-4 py-3">Permission</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-white/10">
                   {sharedItems.map((item) => {
                     const doc = item.document;
                     const busy = busyDocId === doc.id;
                     const canDownload = item.permission === "download";
 
                     return (
-                      <tr key={item.shareId} className="hover:bg-slate-50/80">
+                      <tr key={item.shareId} className="transition hover:bg-white/[0.04]">
                         <td className="px-5 py-3.5">
                           <p className="font-medium text-slate-900">
                             {doc.originalFilename}

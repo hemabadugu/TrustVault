@@ -62,21 +62,20 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-950 px-4 py-10">
-      <div className="mx-auto w-full max-w-md">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-white">
-            Create your TrustVault account
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Zero-trust private document sharing and verifiable audit trails
-          </p>
+    <div className="mx-auto w-full max-w-md">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
+          <ShieldCheck className="h-6 w-6" />
         </div>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-white">
+          Create your TrustVault account
+        </h1>
+        <p className="mt-1 text-sm text-slate-300">
+          Zero-trust private document sharing and verifiable audit trails
+        </p>
+      </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-white p-6 shadow-2xl sm:p-8">
+      <div className="auth-glass-card rounded-2xl p-6 sm:p-8">
           {error && (
             <AlertBanner
               variant="error"
@@ -193,7 +192,6 @@ export default function RegisterPage() {
             </Link>
           </p>
         </div>
-      </div>
     </div>
   );
 }

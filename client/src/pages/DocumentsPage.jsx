@@ -125,11 +125,11 @@ export default function DocumentsPage() {
           />
         )}
 
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-blue-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-white">
                 Owned Documents ({documents.length})
               </h2>
             </div>
@@ -147,36 +147,36 @@ export default function DocumentsPage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#9CA3AF]">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
               <span>Loading documents...</span>
             </div>
           ) : documents.length === 0 ? (
-            <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-700">
+            <div className="py-12 text-center">
+              <p className="text-sm font-medium text-[#D1D5DB]">
                 Your vault is empty
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#9CA3AF]">
                 Upload a PDF, PNG, JPEG, TXT, MP4, or WebM file above to get started.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <thead className="border-b border-white/10 text-xs font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   <tr>
-                    <th className="px-5 py-3">Filename</th>
-                    <th className="px-5 py-3">Owner</th>
-                    <th className="px-5 py-3">Date</th>
-                    <th className="px-5 py-3">Permission</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">Filename</th>
+                    <th className="px-4 py-3">Owner</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Permission</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-white/10">
                   {documents.map((doc) => {
                     const busy = busyDocId === doc.id;
                     return (
-                      <tr key={doc.id} className="hover:bg-slate-50/80">
+                      <tr key={doc.id} className="transition hover:bg-white/[0.04]">
                         <td className="px-5 py-3.5">
                           <p className="font-medium text-slate-900">
                             {doc.originalFilename}

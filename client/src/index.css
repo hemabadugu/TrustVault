@@ -411,3 +411,358 @@ div.bg-slate-950:not(.min-h-screen) {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Floating Glass Cybersecurity Sidebar & Bubble Navigation
+   ========================================================================== */
+.sidebar-floating-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 12, 15, 0.82) 0%,
+    rgba(7, 7, 10, 0.87) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.66),
+    0 0 32px rgba(120, 13, 45, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+
+@keyframes sidebar-nav-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes sidebar-bubble-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(193, 18, 63, 0);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 13px 1px rgba(193, 18, 63, 0.24);
+  }
+}
+
+.sidebar-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(
+    135deg,
+    rgba(24, 24, 30, 0.44) 0%,
+    rgba(12, 12, 16, 0.56) 100%
+  );
+  padding: 0.5625rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #d1d5db;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background 220ms ease,
+    color 220ms ease,
+    box-shadow 240ms ease;
+  animation: sidebar-nav-float 5.6s ease-in-out infinite;
+  animation-delay: var(--nav-delay, 0s);
+}
+
+.sidebar-nav-item:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: rgba(193, 18, 63, 0.48);
+  background: linear-gradient(
+    135deg,
+    rgba(37, 37, 44, 0.72) 0%,
+    rgba(24, 14, 18, 0.8) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.5),
+    0 0 18px rgba(193, 18, 63, 0.24);
+}
+
+.sidebar-nav-item--active {
+  border-color: rgba(251, 113, 133, 0.44);
+  background: linear-gradient(
+    135deg,
+    rgba(193, 18, 63, 0.9) 0%,
+    rgba(120, 13, 45, 0.94) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.56),
+    0 0 24px rgba(193, 18, 63, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.sidebar-nav-item--active:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: rgba(251, 113, 133, 0.62);
+  background: linear-gradient(
+    135deg,
+    rgba(210, 22, 70, 0.95) 0%,
+    rgba(120, 13, 45, 0.98) 100%
+  );
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.62),
+    0 0 28px rgba(193, 18, 63, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.sidebar-nav-icon-bubble {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(53, 53, 62, 0.58),
+    rgba(14, 14, 18, 0.85)
+  );
+  color: #d1d5db;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background 220ms ease,
+    color 220ms ease,
+    box-shadow 240ms ease;
+  animation: sidebar-bubble-breathe 5.6s ease-in-out infinite;
+  animation-delay: var(--nav-delay, 0s);
+}
+
+.sidebar-nav-item:hover .sidebar-nav-icon-bubble {
+  transform: scale(1.08);
+  border-color: rgba(193, 18, 63, 0.68);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(193, 18, 63, 0.38),
+    rgba(24, 14, 18, 0.9)
+  );
+  color: #fda4af;
+  box-shadow: 0 0 16px rgba(193, 18, 63, 0.42);
+}
+
+.sidebar-nav-item--active .sidebar-nav-icon-bubble,
+.sidebar-nav-item--active:hover .sidebar-nav-icon-bubble {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: radial-gradient(
+    circle at 30% 30%,
+    rgba(255, 255, 255, 0.28),
+    rgba(120, 13, 45, 0.55)
+  );
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav-item,
+  .sidebar-nav-icon-bubble {
+    animation: none;
+    transition:
+      border-color 150ms ease,
+      background 150ms ease,
+      color 150ms ease;
+  }
+
+  .sidebar-nav-item:hover,
+  .sidebar-nav-item--active:hover,
+  .sidebar-nav-item:hover .sidebar-nav-icon-bubble {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Authentication Pages Video Backdrop & Frosted Glass Card
+   ========================================================================== */
+.auth-fallback-bg {
+  background:
+    radial-gradient(
+      ellipse at 50% 15%,
+      rgba(120, 13, 45, 0.24) 0%,
+      rgba(37, 37, 37, 0.28) 42%,
+      #050505 88%
+    ),
+    #050505;
+}
+
+.auth-video-scrim {
+  background:
+    radial-gradient(
+      ellipse at 50% 25%,
+      rgba(120, 13, 45, 0.18) 0%,
+      rgba(5, 5, 5, 0.62) 55%,
+      rgba(5, 5, 5, 0.84) 100%
+    ),
+    rgba(5, 5, 5, 0.42);
+}
+
+.auth-glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(18, 18, 20, 0.76) 0%,
+    rgba(10, 10, 12, 0.86) 100%
+  );
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.82),
+    0 0 36px rgba(120, 13, 45, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.auth-glass-card input {
+  background-color: rgba(8, 8, 10, 0.72);
+}
+
+/* ==========================================================================
+   Authenticated Dashboard Fixed Shield Background & Glassmorphism (Layout only)
+   Layer 1: Full-screen background image (.dashboard-bg-image)
+   Layer 2: Light dark overlay (.dashboard-bg-overlay)
+   Layer 3: Transparent layout shell (.dashboard-shell + main)
+   Layer 4: Translucent charcoal glass cards (0.60 - 0.70 + 6-8px blur)
+   Layer 5: Crisp opaque text, icons & controls
+   ========================================================================== */
+.dashboard-shell {
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
+}
+
+.dashboard-bg-image {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url("/trustvault-dashboard-bg.webp");
+  background-size: min(76vw, 1120px) auto;
+  background-position: right 4% center;
+  background-repeat: no-repeat;
+  opacity: 0.42;
+  -webkit-mask-image: radial-gradient(
+    ellipse at 68% 50%,
+    #000 38%,
+    rgba(0, 0, 0, 0.72) 68%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    ellipse at 68% 50%,
+    #000 38%,
+    rgba(0, 0, 0, 0.72) 68%,
+    transparent 96%
+  );
+}
+
+@media (max-width: 767px) {
+  .dashboard-bg-image {
+    background-size: contain;
+    background-position: center 42%;
+    opacity: 0.36;
+  }
+}
+
+.dashboard-bg-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 68% 48%,
+    rgba(5, 5, 5, 0.24) 0%,
+    rgba(5, 5, 5, 0.48) 65%,
+    rgba(5, 5, 5, 0.72) 100%
+  );
+}
+
+.dashboard-shell header.bg-white\/95 {
+  background-color: rgba(12, 12, 15, 0.6);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.dashboard-shell .bg-white {
+  background-color: rgba(16, 16, 20, 0.6);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dashboard-shell section.bg-slate-950,
+.dashboard-shell div.bg-slate-950:not(.min-h-screen) {
+  background: linear-gradient(
+    145deg,
+    rgba(22, 22, 26, 0.62) 0%,
+    rgba(12, 12, 16, 0.68) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dashboard-shell .bg-slate-50 {
+  background-color: rgba(24, 24, 30, 0.25);
+}
+
+.dashboard-shell .bg-slate-50\/70 {
+  background-color: rgba(18, 18, 24, 0.22);
+}
+
+.dashboard-shell .bg-slate-100 {
+  background-color: rgba(34, 34, 42, 0.4);
+}
+
+.dashboard-shell .bg-slate-900,
+.dashboard-shell .bg-slate-900\/90 {
+  background-color: rgba(20, 20, 26, 0.68);
+}
+
+.dashboard-shell .hover\:bg-slate-50:hover,
+.dashboard-shell .hover\:bg-slate-50\/80:hover {
+  background-color: rgba(42, 42, 50, 0.34);
+}
+
+.dashboard-shell input,
+.dashboard-shell select,
+.dashboard-shell textarea {
+  background-color: rgba(10, 10, 14, 0.48);
+}
+
+.dashboard-shell [role="dialog"] .bg-white {
+  background-color: rgba(16, 16, 18, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dashboard-shell [role="dialog"] .bg-slate-50 {
+  background-color: rgba(24, 24, 28, 0.78);
+}
+
+.dashboard-shell [role="dialog"] .bg-slate-100 {
+  background-color: rgba(18, 18, 22, 0.85);
+}

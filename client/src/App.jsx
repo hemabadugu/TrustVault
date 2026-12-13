@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import AuthLayout from "./components/AuthLayout";
 import CursorSpotlight from "./components/CursorSpotlight";
 import FlashlightToggle from "./components/FlashlightToggle";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -10,6 +11,7 @@ import DocumentsPage from "./pages/DocumentsPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import SharedWithMePage from "./pages/SharedWithMePage";
+import UploadPage from "./pages/UploadPage";
 
 function SpotlightOverlay() {
   const { isActive, activationOrigin } = useSpotlight();
@@ -24,8 +26,10 @@ export default function App() {
         <FlashlightToggle />
         <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
 
           <Route
             path="/dashboard"
@@ -48,6 +52,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <SharedWithMePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/upload"
+            element={
+              <ProtectedRoute>
+                <UploadPage />
               </ProtectedRoute>
             }
           />

@@ -97,47 +97,51 @@ export default function DashboardPage() {
       title="Security Dashboard"
       subtitle="Upload private files, manage per-user permissions, and monitor vault activity"
     >
-      <div className="space-y-6">
-        {/* Metrics */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <div className="space-y-10">
+        {/* Borderless Text-Only Summary Metrics */}
+        <div className="grid gap-8 pt-1 sm:grid-cols-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[#FB7185]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
                 Owned Documents
               </span>
-              <FileText className="h-4 w-4 text-blue-600" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-slate-900">
+            <p className="mt-2.5 text-3xl font-bold tracking-tight text-white">
               {loading ? "—" : documents.length}
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#9CA3AF]">
               Stored in private Supabase Storage
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div>
+            <div className="flex items-center gap-2">
+              <HardDrive className="h-4 w-4 text-[#FB7185]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
                 Vault Usage
               </span>
-              <HardDrive className="h-4 w-4 text-blue-600" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-slate-900">
+            <p className="mt-2.5 text-3xl font-bold tracking-tight text-white">
               {loading ? "—" : formatBytes(totalBytes)}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Max 10 MB per document</p>
+            <p className="mt-1 text-xs text-[#9CA3AF]">
+              Max 10 MB per document
+            </p>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 text-white shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-blue-300">
+          <div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#FB7185]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
                 Account &amp; Integrity
               </span>
-              <ShieldCheck className="h-4 w-4 text-blue-400" />
             </div>
-            <p className="mt-2 truncate text-lg font-bold">{user?.name}</p>
-            <p className="mt-1 text-xs text-slate-400">
-              <span className="font-semibold text-white">Document Owner</span>{" "}
+            <p className="mt-2.5 truncate text-2xl font-bold tracking-tight text-white">
+              {user?.name}
+            </p>
+            <p className="mt-1 text-xs text-[#9CA3AF]">
+              <span className="font-semibold text-[#FDA4AF]">Document Owner</span>{" "}
               &middot; CSRF &amp; Audit Enabled
             </p>
           </div>
@@ -164,14 +168,14 @@ export default function DashboardPage() {
           />
         )}
 
-        {/* Recent Documents */}
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        {/* Recent Documents (Borderless) */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-white">
                 Recent Documents
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#9CA3AF]">
                 Latest files uploaded to your private vault
               </p>
             </div>
@@ -185,52 +189,52 @@ export default function DashboardPage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 py-10 text-sm text-[#9CA3AF]">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
               <span>Loading your documents...</span>
             </div>
           ) : recentDocuments.length === 0 ? (
-            <div className="px-5 py-10 text-center text-sm text-slate-500">
+            <div className="py-10 text-center text-sm text-[#9CA3AF]">
               No documents uploaded yet. Upload your first file above.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <thead className="border-b border-white/10 text-xs font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   <tr>
-                    <th className="px-5 py-3">Filename</th>
-                    <th className="px-5 py-3">Owner</th>
-                    <th className="px-5 py-3">Date</th>
-                    <th className="px-5 py-3">Permission</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">Filename</th>
+                    <th className="px-4 py-3">Owner</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Permission</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-white/10">
                   {recentDocuments.map((doc) => {
                     const busy = busyDocId === doc.id;
                     return (
-                      <tr key={doc.id} className="hover:bg-slate-50/80">
-                        <td className="px-5 py-3.5">
-                          <p className="font-medium text-slate-900">
+                      <tr key={doc.id} className="transition hover:bg-white/[0.04]">
+                        <td className="px-4 py-3.5">
+                          <p className="font-medium text-white">
                             {doc.originalFilename}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-[#9CA3AF]">
                             {getMimeLabel(doc.mimeType)} &middot;{" "}
                             {formatBytes(doc.size)}
                           </p>
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-slate-600">
+                        <td className="px-4 py-3.5 text-xs text-[#D1D5DB]">
                           {user?.name}
                         </td>
-                        <td className="px-5 py-3.5 text-xs text-slate-600">
+                        <td className="px-4 py-3.5 text-xs text-[#D1D5DB]">
                           {formatDateTime(doc.createdAt)}
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-3.5">
                           <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
                             Owner
                           </span>
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-3.5">
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
