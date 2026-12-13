@@ -101,10 +101,10 @@ export default function UploadCard({ onUploadSuccess }) {
           onDragLeave={() => setDragActive(false)}
           onDrop={handleDrop}
           onClick={() => inputRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-7 text-center backdrop-blur-xs transition ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl px-4 py-7 text-center backdrop-blur-xs transition ${
             dragActive
-              ? "border-blue-500 bg-blue-50/70"
-              : "border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-white/[0.04]"
+              ? "bg-blue-50/70"
+              : "bg-slate-50/70 hover:bg-white/[0.04]"
           }`}
         >
           <input
@@ -163,7 +163,7 @@ export default function UploadCard({ onUploadSuccess }) {
                 setSelectedFile(null);
                 if (inputRef.current) inputRef.current.value = "";
               }}
-              className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
               Clear
             </button>

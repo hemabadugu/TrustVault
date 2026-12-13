@@ -298,12 +298,12 @@ export default function Layout({ title, subtitle, children }) {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-white/95 px-4 backdrop-blur-xs sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+              className="rounded-lg bg-white/[0.06] p-2 text-slate-600 hover:bg-slate-100 md:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />

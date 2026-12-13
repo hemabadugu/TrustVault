@@ -611,40 +611,16 @@ div.bg-slate-950:not(.min-h-screen) {
     rgba(5, 5, 5, 0.42);
 }
 
-.auth-glass-card {
-  background: linear-gradient(
-    155deg,
-    rgba(18, 18, 20, 0.76) 0%,
-    rgba(10, 10, 12, 0.86) 100%
-  );
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.82),
-    0 0 36px rgba(120, 13, 45, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.auth-glass-card input {
-  background-color: rgba(8, 8, 10, 0.72);
-}
-
+.auth-glass-card,
 .auth-glass-card.login-glass-card {
-  background: linear-gradient(
-    155deg,
-    rgba(18, 18, 22, 0.42) 0%,
-    rgba(10, 10, 14, 0.54) 100%
-  );
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    0 20px 52px rgba(0, 0, 0, 0.68),
-    0 0 32px rgba(120, 13, 45, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
 }
 
+.auth-glass-card input,
 .auth-glass-card.login-glass-card input {
   background-color: transparent;
   background-image: none;
@@ -657,11 +633,14 @@ div.bg-slate-950:not(.min-h-screen) {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
+.auth-glass-card input::placeholder,
 .auth-glass-card.login-glass-card input::placeholder {
   color: rgba(209, 213, 219, 0.72);
   opacity: 1;
 }
 
+.auth-glass-card input:focus,
+.auth-glass-card input:focus-visible,
 .auth-glass-card.login-glass-card input:focus,
 .auth-glass-card.login-glass-card input:focus-visible {
   background-color: transparent;
@@ -670,6 +649,9 @@ div.bg-slate-950:not(.min-h-screen) {
   box-shadow: none;
 }
 
+.auth-glass-card input:-webkit-autofill,
+.auth-glass-card input:-webkit-autofill:hover,
+.auth-glass-card input:-webkit-autofill:focus,
 .auth-glass-card.login-glass-card input:-webkit-autofill,
 .auth-glass-card.login-glass-card input:-webkit-autofill:hover,
 .auth-glass-card.login-glass-card input:-webkit-autofill:focus {

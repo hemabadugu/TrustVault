@@ -1,12 +1,39 @@
 import { useState } from "react";
-import { Loader2, ShieldCheck, UserPlus } from "lucide-react";
+import { Loader2, Lock, Mail, ShieldCheck, User, UserPlus } from "lucide-react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import AlertBanner from "../components/AlertBanner";
 import { useAuth } from "../context/AuthContext";
-import {
-  getUtf8ByteLength,
-  validateRegistrationPassword,
-} from "../utils/formatters";
+import { validateRegistrationPassword } from "../utils/formatters";
+
+const STRENGTH_LEVELS = [
+  { label: "Weak", color: "bg-rose-500", textColor: "text-rose-400" },
+  { label: "Fair", color: "bg-amber-400", textColor: "text-amber-300" },
+  { label: "Good", color: "bg-sky-400", textColor: "text-sky-300" },
+  { label: "Strong", color: "bg-emerald-400", textColor: "text-emerald-300" },
+];
+
+function getPasswordStrength(password) {
+  if (!password) {
+    return { score: 0, label: "", color: "", textColor: "" };
+  }
+
+  if (password.trim().length === 0 || password.length < 8) {
+    return { score: 1, ...STRENGTH_LEVELS[0] };
+  }
+
+  let variety = 0;
+  if (/[a-z]/.test(password)) variety += 1;
+  if (/[A-Z]/.test(password)) variety += 1;
+  if (/\d/.test(password)) variety += 1;
+  if (/[^a-zA-Z0-9\s]/.test(password)) variety += 1;
+
+  let score = 2;
+  if (password.length >= 12) {
+    score = variety >= 3 || (password.length >= 16 && variety >= 2) ? 4 : 3;
+  }
+
+  return { score, ...STRENGTH_LEVELS[score - 1] };
+}
 
 export default function RegisterPage() {
   const { isAuthenticated, loading, register } = useAuth();
@@ -22,7 +49,7 @@ export default function RegisterPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const passwordBytes = getUtf8ByteLength(password);
+  const strength = getPasswordStrength(password);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -93,18 +120,24 @@ export default function RegisterPage() {
               >
                 Full Name
               </label>
-              <input
-                id="register-name"
-                type="text"
-                required
-                minLength={2}
-                maxLength={100}
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Alice Example"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              />
+              <div className="flex items-center gap-2.5 bg-transparent">
+                <User
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-slate-300"
+                />
+                <input
+                  id="register-name"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Alice Example"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
+                />
+              </div>
             </div>
 
             <div>
@@ -114,53 +147,78 @@ export default function RegisterPage() {
               >
                 Email Address
               </label>
-              <input
-                id="register-email"
-                type="email"
-                required
-                maxLength={254}
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="alice@example.com"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              />
+              <div className="flex items-center gap-2.5 bg-transparent">
+                <Mail
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-slate-300"
+                />
+                <input
+                  id="register-email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="alice@example.com"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
+                />
+              </div>
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="register-password"
-                  className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
-                >
-                  Password
-                </label>
-                <span
-                  className={`text-[11px] font-medium ${
-                    passwordBytes > 72
-                      ? "text-red-600"
-                      : password.length >= 12
-                      ? "text-emerald-600"
-                      : "text-slate-500"
-                  }`}
-                >
-                  {password.length} chars &middot; {passwordBytes}/72 bytes
-                </span>
+              <label
+                htmlFor="register-password"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700"
+              >
+                Password
+              </label>
+              <div className="flex items-center gap-2.5 bg-transparent">
+                <Lock
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-slate-300"
+                />
+                <input
+                  id="register-password"
+                  type="password"
+                  required
+                  minLength={12}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 12 characters"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
+                />
               </div>
-              <input
-                id="register-password"
-                type="password"
-                required
-                minLength={12}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 12 characters"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-              />
-              <p className="mt-1.5 text-[11px] text-slate-500">
-                Minimum 12 characters, maximum 72 UTF-8 bytes.
-              </p>
+              <div className="mt-2 space-y-1.5">
+                <div
+                  className="grid grid-cols-4 gap-1.5"
+                  role="progressbar"
+                  aria-label="Password strength"
+                  aria-valuemin={0}
+                  aria-valuemax={4}
+                  aria-valuenow={strength.score}
+                >
+                  {[1, 2, 3, 4].map((segment) => (
+                    <span
+                      key={segment}
+                      className={`h-1.5 rounded-full transition-colors duration-200 ${
+                        strength.score >= segment
+                          ? strength.color
+                          : "bg-white/15"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">Password strength</span>
+                  {strength.label && (
+                    <span className={`font-semibold ${strength.textColor}`}>
+                      {strength.label}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
 
             <button

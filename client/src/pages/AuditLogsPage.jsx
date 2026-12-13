@@ -126,7 +126,7 @@ export default function AuditLogsPage() {
     >
       <div className="space-y-8">
         {/* Authenticated Vault Chain Verification (Borderless) */}
-        <section className="space-y-4 border-b border-white/10 pb-6 text-white">
+        <section className="space-y-4 pb-6 text-white">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-300" />
@@ -173,10 +173,10 @@ export default function AuditLogsPage() {
 
           {verifyResult && (
             <div
-              className={`mt-4 rounded-lg border p-4 text-sm ${
+              className={`mt-4 rounded-lg p-4 text-sm ${
                 verifyResult.valid
-                  ? "border-emerald-500/40 bg-emerald-950/50 text-emerald-100"
-                  : "border-red-500/40 bg-red-950/50 text-red-100"
+                  ? "bg-emerald-950/50 text-emerald-100"
+                  : "bg-red-950/50 text-red-100"
               }`}
             >
               <div className="flex items-center gap-2 font-semibold">
@@ -223,7 +223,7 @@ export default function AuditLogsPage() {
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               aria-label="Filter by action"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-600 focus:outline-none"
+              className="rounded-lg bg-white/[0.06] px-3 py-2 text-sm text-slate-800 focus:outline-none"
             >
               <option value="">All Actions</option>
               {AUDIT_ACTION_LABELS.map((action) => (
@@ -238,7 +238,7 @@ export default function AuditLogsPage() {
               value={documentIdFilter}
               onChange={(e) => setDocumentIdFilter(e.target.value)}
               placeholder="Filter by Document ID (optional)"
-              className="rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+              className="rounded-lg bg-white/[0.06] px-3 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none"
             />
 
             <button
@@ -252,7 +252,7 @@ export default function AuditLogsPage() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg bg-white/[0.06] px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
               Reset
             </button>
@@ -269,7 +269,7 @@ export default function AuditLogsPage() {
 
         {/* Audit Table (Borderless) */}
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div className="flex items-center gap-2">
               <ScrollText className="h-4 w-4 text-blue-600" />
               <h2 className="text-base font-semibold text-white">
@@ -283,7 +283,7 @@ export default function AuditLogsPage() {
                 value={pagination.limit}
                 onChange={(e) => handleLimitChange(Number(e.target.value))}
                 aria-label="Records per page"
-                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
+                className="rounded-md bg-white/[0.06] px-2 py-1 text-xs focus:outline-none"
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>
@@ -304,7 +304,7 @@ export default function AuditLogsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/10 font-semibold uppercase tracking-wide text-[#9CA3AF]">
+                <thead className="font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   <tr>
                     <th className="px-4 py-3">Seq</th>
                     <th className="px-4 py-3">Timestamp</th>
@@ -315,7 +315,7 @@ export default function AuditLogsPage() {
                     <th className="px-4 py-3">HMAC Hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody>
                   {records.map((rec) => {
                     const badgeClass =
                       ACTION_BADGE_COLORS[rec.action] ||
@@ -386,7 +386,7 @@ export default function AuditLogsPage() {
           )}
 
           {/* Pagination Footer */}
-          <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs text-[#9CA3AF]">
+          <div className="flex items-center justify-between pt-3 text-xs text-[#9CA3AF]">
             <span>
               Page <strong>{pagination.page}</strong> of{" "}
               <strong>{pagination.totalPages}</strong>
@@ -396,7 +396,7 @@ export default function AuditLogsPage() {
                 type="button"
                 disabled={loading || pagination.page <= 1}
                 onClick={() => handlePageChange(pagination.page - 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg bg-white/[0.06] px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Previous</span>
@@ -407,7 +407,7 @@ export default function AuditLogsPage() {
                   loading || pagination.page >= pagination.totalPages
                 }
                 onClick={() => handlePageChange(pagination.page + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg bg-white/[0.06] px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
               >
                 <span>Next</span>
                 <ChevronRight className="h-3.5 w-3.5" />

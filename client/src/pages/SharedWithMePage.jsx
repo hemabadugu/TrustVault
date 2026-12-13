@@ -117,7 +117,7 @@ export default function SharedWithMePage() {
         )}
 
         <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between pb-3">
             <div className="flex items-center gap-2">
               <Share2 className="h-4 w-4 text-blue-600" />
               <h2 className="text-base font-semibold text-white">
@@ -128,7 +128,7 @@ export default function SharedWithMePage() {
               type="button"
               onClick={loadSharedDocuments}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -155,7 +155,7 @@ export default function SharedWithMePage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-white/10 text-xs font-semibold uppercase tracking-wide text-[#9CA3AF]">
+                <thead className="text-xs font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   <tr>
                     <th className="px-4 py-3">Filename</th>
                     <th className="px-4 py-3">Owner</th>
@@ -164,7 +164,7 @@ export default function SharedWithMePage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody>
                   {sharedItems.map((item) => {
                     const doc = item.document;
                     const busy = busyDocId === doc.id;
@@ -213,7 +213,7 @@ export default function SharedWithMePage() {
                               type="button"
                               disabled={busy}
                               onClick={() => handleView(item)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               <span>View</span>

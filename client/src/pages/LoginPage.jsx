@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, LogIn, ShieldCheck } from "lucide-react";
+import { Loader2, Lock, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import AlertBanner from "../components/AlertBanner";
 import { useAuth } from "../context/AuthContext";
@@ -54,9 +54,6 @@ export default function LoginPage() {
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-white">
           Sign in to TrustVault
         </h1>
-        <p className="mt-1 text-sm text-slate-300">
-          HTTP-only session cookies &amp; CSRF-protected document access
-        </p>
       </div>
 
       <div className="auth-glass-card login-glass-card rounded-2xl p-6 sm:p-8">
@@ -85,16 +82,22 @@ export default function LoginPage() {
               >
                 Email Address
               </label>
-              <input
-                id="login-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="alice@example.com"
-                className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
-              />
+              <div className="flex items-center gap-2.5 bg-transparent">
+                <Mail
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-slate-300"
+                />
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="alice@example.com"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
+                />
+              </div>
             </div>
 
             <div>
@@ -104,16 +107,22 @@ export default function LoginPage() {
               >
                 Password
               </label>
-              <input
-                id="login-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
-              />
+              <div className="flex items-center gap-2.5 bg-transparent">
+                <Lock
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-slate-300"
+                />
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-sm text-white placeholder:text-slate-300/75 focus:outline-none focus:ring-0"
+                />
+              </div>
             </div>
 
             <button

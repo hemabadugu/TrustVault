@@ -22,7 +22,7 @@ export default function UploadPage() {
 
         {recentUploads.length > 0 && (
           <section className="space-y-3">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 <h2 className="text-base font-semibold text-white">
@@ -38,7 +38,7 @@ export default function UploadPage() {
               </Link>
             </div>
 
-            <div className="divide-y divide-white/10">
+            <div>
               {recentUploads.map((doc) => (
                 <div
                   key={doc.id}
