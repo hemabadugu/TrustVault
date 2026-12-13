@@ -645,6 +645,40 @@ div.bg-slate-950:not(.min-h-screen) {
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
+.auth-glass-card.login-glass-card input {
+  background-color: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  color: #f9fafb;
+  caret-color: #f9fafb;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.auth-glass-card.login-glass-card input::placeholder {
+  color: rgba(209, 213, 219, 0.72);
+  opacity: 1;
+}
+
+.auth-glass-card.login-glass-card input:focus,
+.auth-glass-card.login-glass-card input:focus-visible {
+  background-color: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.auth-glass-card.login-glass-card input:-webkit-autofill,
+.auth-glass-card.login-glass-card input:-webkit-autofill:hover,
+.auth-glass-card.login-glass-card input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f9fafb;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset;
+  box-shadow: 0 0 0 1000px transparent inset;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
 /* ==========================================================================
    Authenticated Dashboard Fixed Shield Background & Glassmorphism (Layout only)
    Layer 1: Full-screen background image (.dashboard-bg-image)
